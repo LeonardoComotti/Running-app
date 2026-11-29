@@ -382,9 +382,18 @@
    Facile 5:50–6:20 · Medio 5:15–5:30 · Ritmo mezza (RM) 4:55–5:00 · Soglia 4:40–4:50 · Ripetute 1 km 4:20–4:30
    3 uscite = qualità + facile + lungo. Settimana da 2: qualità + lungo. 4ª uscita: solo facile 30–40′. */
 const R = {F:"5:50–6:20/km", M:"5:15–5:30/km", RM:"4:55–5:00/km", S:"4:40–4:50/km", V:"4:20–4:30/km"};
-// Blocco base (fino al test del 10 gennaio): ritmi 10″/km più lenti, per ripartire con margine.
+// Blocco base (fino al test 5 km del 13 dicembre): ritmi 10″/km più lenti, per ripartire con margine.
 const RB = {F:"6:00–6:30/km", M:"5:25–5:40/km", RM:"5:05–5:10/km", S:"4:50–5:00/km", V:"4:30–4:40/km"};
-const BASE_END = "2027-01-11";
+const BASE_END = "2026-12-14";
+// Ritmi in vigore in una data: quelli ricalcolati dal test (se accettati), altrimenti base/principali
+function paces(date){ date = date || today(); const sp = typeof S!=="undefined" && S ? S.paces : null;
+  return sp && date >= sp.from ? sp.v : (date < BASE_END ? RB : R); }
+// Ritmi da un 5 km (in secondi): offset classici sul passo del 5 km + Riegel per la mezza
+function pacesFrom5k(sec5){
+  const p5 = sec5/5, hm = sec5*Math.pow(21.0975/5,1.06)/21.0975, f = x => fmtPace(Math.round(x/5)*5);
+  const rg = (a,b) => `${f(a)}–${f(b)}/km`;
+  return {F:rg(p5+80,p5+110), M:rg(hm+15,hm+30), RM:rg(hm-3,hm+2), S:rg(p5+15,p5+25), V:rg(p5,p5+10)};
+}
 const STRIDE = "4:10–4:20/km";   // passo a cui arrivano gli allunghi
 const RS = "15′ riscaldamento facile + ", DF = " + 10′ defaticamento lentissimo";
 const SEED_PROGRAM = [
@@ -398,79 +407,78 @@ const SEED_PROGRAM = [
  ["2026-11-23","Base","Qualità",RS+"3 × 6′ a soglia, rec. 2′ jogging"+DF,"~50 min","Soglia "+RB.S+" (un filo più lenta all'inizio va bene)","Passo/sforzo",0,1],
  ["2026-11-23","Base","Facile","40 min facili + 4 × 20″ allunghi","40 min",RB.F,"Z2",0,0],
  ["2026-11-23","Base","Lungo","65 min facili","65 min",RB.F,"Z2",0,0],
- ["2026-11-30","Base","Qualità",RS+"6 × 3′ veloci, rec. 2′ jogging"+DF,"~50 min","4:40–4:50/km","Passo/sforzo",0,1],
- ["2026-11-30","Base","Facile","40 min facili","40 min",RB.F,"Z2",0,0],
- ["2026-11-30","Base","Lungo","75 min facili","75 min",RB.F,"Z2",0,0],
- ["2026-12-07","Scarico","Facile + allunghi","35 min facili + 6 × 20″ allunghi","35 min",RB.F,"Z2",0,1],
- ["2026-12-07","Scarico","Facile","35 min facili","35 min",RB.F,"Z2",0,0],
- ["2026-12-07","Scarico","Lungo","60 min facili","60 min",RB.F,"Z2",0,0],
- ["2026-12-14","Base","Qualità",RS+"3 × 8′ a soglia, rec. 2′ jogging"+DF,"~55 min","Soglia "+RB.S,"Passo/sforzo",0,1],
- ["2026-12-14","Base","Facile","45 min facili","45 min",RB.F,"Z2",0,0],
- ["2026-12-14","Base","Lungo","80 min facili","80 min",RB.F,"Z2",0,0],
- ["2026-12-21","Base","Qualità",RS+"5 × 1000 m, rec. 2′ jogging"+DF,"~55 min","Ripetute "+RB.V,"Passo/sforzo",0,1],
- ["2026-12-21","Base","Facile","45 min facili + 6 × 20″ allunghi","45 min",RB.F,"Z2",0,0],
- ["2026-12-21","Base","Lungo","85 min: facile, ultimi 15′ a ritmo medio","85 min",RB.F+"; finale "+RB.M,"Z2 → Z3 nel finale",0,0],
- ["2026-12-28","Scarico","Facile + allunghi","40 min facili + 6 × 20″ allunghi","40 min",RB.F,"Z2",0,1],
- ["2026-12-28","Scarico","Facile","35 min facili","35 min",RB.F,"Z2",0,0],
- ["2026-12-28","Scarico","Lungo","65 min facili","65 min",RB.F,"Z2",0,0],
- ["2027-01-04","Test","Test 5 km","15′ riscaldamento + 4 allunghi, poi 5 km al massimo regolare"+DF+". Annota tempo, FC media e FC max.","~55 min","Parti a ~4:25/km, chiudi se ne hai","Annota FC max",0,1],
- ["2027-01-04","Test","Facile","40 min facili","40 min",RB.F,"Z2",0,0],
- ["2027-01-04","Test","Lungo","80 min facili","80 min",RB.F,"Z2",0,0],
- // --- BLOCCO 2: sviluppo (11 gen – 7 feb)
- ["2027-01-11","Sviluppo","Qualità",RS+"2 × 12′ a soglia, rec. 3′ jogging"+DF,"~55 min","Soglia (ricalibrata dal test)","Passo/sforzo",0,1],
- ["2027-01-11","Sviluppo","Facile","45 min: facile, ultimi 10′ a ritmo medio","45 min",R.F+"; finale "+R.M,"Z2 → Z3",0,0],
- ["2027-01-11","Sviluppo","Lungo","90 min facili","90 min",R.F,"Z2",0,0],
- ["2027-01-18","Sviluppo","Qualità",RS+"6 × 1000 m, rec. 90″ jogging"+DF,"~60 min","Ripetute "+R.V,"Passo/sforzo",0,1],
- ["2027-01-18","Sviluppo","Facile","45 min facili + 6 × 20″ allunghi","45 min",R.F,"Z2",0,0],
- ["2027-01-18","Sviluppo","Lungo","95 min: facile, ultimi 20′ a ritmo medio","95 min",R.F+"; finale "+R.M,"Z2 → Z3 nel finale",0,0],
- ["2027-01-25","Sviluppo","Qualità",RS+"3 × 10′ a soglia, rec. 2′ jogging"+DF,"~60 min","Soglia","Passo/sforzo",0,1],
- ["2027-01-25","Sviluppo","Facile","50 min facili","50 min",R.F,"Z2",0,0],
- ["2027-01-25","Sviluppo","Lungo","100 min facili (~16–17 km)","100 min",R.F,"Z2",0,0],
- ["2027-02-01","Scarico","Qualità",RS+"4 × 5′ a soglia, rec. 2′ jogging"+DF,"~45 min","Soglia","Passo/sforzo",0,1],
- ["2027-02-01","Scarico","Facile","40 min facili","40 min",R.F,"Z2",0,0],
- ["2027-02-01","Scarico","Lungo","70 min facili","70 min",R.F,"Z2",0,0],
- // --- BLOCCO 3: specifico mezza (8 feb – 14 mar)
- ["2027-02-08","Specifico","Qualità",RS+"3 × 3 km a ritmo mezza, rec. 3′ jogging"+DF,"~70 min","RM "+R.RM,"Z3–Z4",0,1],
- ["2027-02-08","Specifico","Facile","45 min facili + 6 × 20″ allunghi","45 min",R.F,"Z2",0,0],
- ["2027-02-08","Specifico","Lungo","105 min facili (~17–18 km)","105 min",R.F,"Z2",0,0],
- ["2027-02-15","Specifico","Qualità",RS+"4 × 1600 m, rec. 2′ jogging"+DF,"~60 min","4:25–4:35/km","Passo/sforzo",0,1],
- ["2027-02-15","Specifico","Facile","50 min facili","50 min",R.F,"Z2",0,0],
- ["2027-02-15","Specifico","Lungo","18 km: 12 facili + 6 a ritmo mezza","~100 min",R.F+" → RM "+R.RM,"Z2 → Z3/Z4",0,0],
- ["2027-02-22","Specifico","Qualità",RS+"2 × 5 km a ritmo mezza, rec. 4′ jogging"+DF,"~75 min","RM "+R.RM,"Z3–Z4",0,1],
- ["2027-02-22","Specifico","Facile","45 min facili","45 min",R.F,"Z2",0,0],
- ["2027-02-22","Specifico","Lungo","110 min facili (~19 km)","110 min",R.F,"Z2",0,0],
- ["2027-03-01","Test","Facile + allunghi","35 min facili + 4 × 20″ allunghi (martedì/mercoledì)","35 min",R.F,"Z2",0,0],
- ["2027-03-01","Test","Pre-gara","25 min facili + 3 allunghi (venerdì)","25 min",R.F,"Z2",0,0],
- ["2027-03-01","Test","Gara test 10 km","10 km in gara o da solo in piano: obiettivo sotto 45′. Riscaldamento 15′ + 3 allunghi.","~70 min","4:30/km regolari, chiudi forte","Annota FC media/max",0,1],
- ["2027-03-08","Specifico","Qualità",RS+"4 × 2 km a soglia, rec. 2′ jogging"+DF,"~65 min","4:35–4:45/km","Passo/sforzo",0,1],
- ["2027-03-08","Specifico","Facile","45 min facili","45 min",R.F,"Z2",0,0],
- ["2027-03-08","Specifico","Lungo","19–20 km: facile, ultimi 8 km a ritmo mezza","~110 min",R.F+" → RM "+R.RM,"Z2 → Z3/Z4",0,0],
- // --- BLOCCO 4: picco e affinamento (15 mar – 4 apr)
- ["2027-03-15","Specifico","Qualità",RS+"10 km continui a ritmo mezza"+DF,"~75 min","RM "+R.RM,"Z3–Z4",0,1],
- ["2027-03-15","Specifico","Facile","50 min facili","50 min",R.F,"Z2",0,0],
- ["2027-03-15","Specifico","Lungo","100 min facili (~17–18 km)","100 min",R.F,"Z2",0,0],
- ["2027-03-22","Affinamento","Qualità",RS+"3 × 2 km a ritmo mezza, rec. 2′ jogging"+DF,"~55 min","RM "+R.RM,"Z3–Z4",0,1],
- ["2027-03-22","Affinamento","Facile","40 min facili + 6 × 20″ allunghi","40 min",R.F,"Z2",0,0],
- ["2027-03-22","Affinamento","Lungo","70 min facili","70 min",R.F,"Z2",0,0],
- ["2027-03-29","Gara","Qualità corta",RS+"3 × 1 km a ritmo mezza, rec. 2′"+DF+" (martedì)","~40 min","RM "+R.RM,"Z3–Z4",0,0],
- ["2027-03-29","Gara","Pre-gara","25 min facili + 3 allunghi (venerdì o sabato)","25 min",R.F,"Z2",0,0],
- ["2027-03-29","Gara","MEZZA MARATONA","Gara! Primi 5 km a 5:00–5:05, poi 4:55–4:58; dal 18° km dai quello che resta. Obiettivo sotto 1h45.","1h45",R.RM,"Non guardarla nei primi km",0,0],
-].map((r,i)=>({id:"p"+(i+1),start:r[0],phase:r[1],session:r[2],plan:clarify(r[3]),duration:r[4],pace:clarifyPace(r[5],r[3]),hr:r[6],optional:!!r[7],hipGated:!!r[8]}));
+ // --- Da qui: programma v24, verso la mezza di inizio marzo (Locarno 6/3 o Stresa 7/3)
+ ["2026-11-30","Base","Qualità",RS+"6 × 3′ veloci, rec. 2′ jogging"+DF,"~50 min","Ripetute "+RB.V,"Passo/sforzo",0,1],
+ ["2026-11-30","Base","Facile","45 min facili + 6 × 20″ allunghi","45 min",RB.F,"Z2",0,0],
+ ["2026-11-30","Base","Lungo","75 min facili","75 min",RB.F,"Z2 (Z3 bassa nel finale va bene)",0,0],
+ ["2026-11-30","Base","Facile extra","30–35 min molto facili, solo se ti senti fresco","30–35 min",RB.F,"Z1–Z2",1,0],
+ ["2026-12-07","Test","Qualità",RS+"3 × 8′ a soglia, rec. 2′ jogging"+DF+" (martedì o mercoledì)","~55 min","Soglia "+RB.S,"Passo/sforzo",0,1],
+ ["2026-12-07","Test","Facile","40 min facili + 4 × 20″ allunghi (giovedì o venerdì)","40 min",RB.F,"Z2",0,0],
+ ["2026-12-07","Test","Test 5 km","Domenica 13: 15′ riscaldamento + 4 allunghi, poi 5 km al massimo regolare"+DF+". Annota tempo, FC media e FC max.","~50 min","Primo km ~4:45, poi regola; ultimo km a tutta","Annota FC max",0,1],
+ ["2026-12-07","Test","Facile extra","30 min molto facili (non il giorno prima del test)","30 min",RB.F,"Z1–Z2",1,0],
+ ["2026-12-14","Base","Qualità",RS+"5 × 1000 m, rec. 2′ jogging"+DF,"~55 min","Ripetute "+R.V,"Passo/sforzo",0,1],
+ ["2026-12-14","Base","Facile","45 min facili","45 min",R.F,"Z2",0,0],
+ ["2026-12-14","Base","Lungo","80 min facili","80 min",R.F,"Z2 (Z3 bassa nel finale va bene)",0,0],
+ ["2026-12-14","Base","Facile extra","35 min molto facili","35 min",R.F,"Z1–Z2",1,0],
+ ["2026-12-21","Base","Qualità",RS+"3 × 10′ a soglia, rec. 2′ jogging"+DF,"~60 min","Soglia "+R.S,"Passo/sforzo",0,1],
+ ["2026-12-21","Base","Facile","45 min facili + 6 × 20″ allunghi","45 min",R.F,"Z2",0,0],
+ ["2026-12-21","Base","Lungo","85 min: facile, ultimi 15′ a ritmo medio","85 min",R.F+"; finale "+R.M,"Z2 → Z3 nel finale",0,0],
+ ["2026-12-21","Base","Facile extra","35 min molto facili","35 min",R.F,"Z1–Z2",1,0],
+ ["2026-12-28","Scarico","Fartlek","40 min: 10′ facili, poi 8 × 1′ brillante / 1′ facile, poi facile fino a 40′","40 min","Brillante ~"+R.S,"Sensazioni",0,1],
+ ["2026-12-28","Scarico","Facile","35 min facili","35 min",R.F,"Z2",0,0],
+ ["2026-12-28","Scarico","Lungo","70 min facili","70 min",R.F,"Z2",0,0],
+ // --- Sviluppo (4 – 31 gen)
+ ["2027-01-04","Sviluppo","Qualità",RS+"6 × 1000 m, rec. 90″ jogging"+DF,"~60 min","Ripetute "+R.V,"Passo/sforzo",0,1],
+ ["2027-01-04","Sviluppo","Facile","45 min: facile, ultimi 10′ a ritmo medio","45 min",R.F+"; finale "+R.M,"Z2 → Z3",0,0],
+ ["2027-01-04","Sviluppo","Lungo","90 min facili","90 min",R.F,"Z2 (Z3 bassa nel finale va bene)",0,0],
+ ["2027-01-04","Sviluppo","Facile extra","35–40 min molto facili","35–40 min",R.F,"Z1–Z2",1,0],
+ ["2027-01-11","Sviluppo","Qualità",RS+"2 × 15′ a soglia, rec. 3′ jogging"+DF,"~65 min","Soglia "+R.S,"Passo/sforzo",0,1],
+ ["2027-01-11","Sviluppo","Facile","45 min facili + 6 × 20″ allunghi","45 min",R.F,"Z2",0,0],
+ ["2027-01-11","Sviluppo","Lungo","95 min: facile, ultimi 20′ a ritmo medio","95 min",R.F+"; finale "+R.M,"Z2 → Z3 nel finale",0,0],
+ ["2027-01-11","Sviluppo","Facile extra","35–40 min molto facili","35–40 min",R.F,"Z1–Z2",1,0],
+ ["2027-01-18","Sviluppo","Qualità",RS+"4 × 2 km a soglia, rec. 2′ jogging"+DF,"~65 min","Soglia "+R.S,"Passo/sforzo",0,1],
+ ["2027-01-18","Sviluppo","Facile","50 min facili","50 min",R.F,"Z2",0,0],
+ ["2027-01-18","Sviluppo","Lungo","100 min facili (~16 km)","100 min",R.F,"Z2 (Z3 bassa nel finale va bene)",0,0],
+ ["2027-01-18","Sviluppo","Facile extra","40 min molto facili","40 min",R.F,"Z1–Z2",1,0],
+ ["2027-01-25","Test","Qualità corta",RS+"4 × 1 km a ritmo mezza, rec. 1′ jogging"+DF+" (martedì)","~45 min","RM "+R.RM,"Z3–Z4",0,1],
+ ["2027-01-25","Test","Facile","35 min facili + 4 × 20″ allunghi (giovedì o venerdì)","35 min",R.F,"Z2",0,0],
+ ["2027-01-25","Test","Test 10 km","Domenica 31: 15′ riscaldamento + 3 allunghi, poi 10 km al massimo regolare (gara o da solo in piano)"+DF+". Annota tempo, FC media e FC max.","~75 min","Parti ~15″/km più lento del passo del test 5 km, poi regola","Annota FC max",0,1],
+ // --- Specifico mezza (1 – 21 feb)
+ ["2027-02-01","Specifico","Qualità",RS+"3 × 3 km a ritmo mezza, rec. 3′ jogging"+DF,"~70 min","RM "+R.RM,"Z3–Z4",0,1],
+ ["2027-02-01","Specifico","Facile","45 min facili + 6 × 20″ allunghi","45 min",R.F,"Z2",0,0],
+ ["2027-02-01","Specifico","Lungo","105 min facili (~17 km)","105 min",R.F,"Z2 (Z3 bassa nel finale va bene)",0,0],
+ ["2027-02-01","Specifico","Facile extra","40 min molto facili","40 min",R.F,"Z1–Z2",1,0],
+ ["2027-02-08","Specifico","Qualità",RS+"25′ continui a soglia"+DF,"~55 min","Soglia "+R.S,"Passo/sforzo",0,1],
+ ["2027-02-08","Specifico","Facile","50 min facili","50 min",R.F,"Z2",0,0],
+ ["2027-02-08","Specifico","Lungo","18 km: 12 facili + 6 a ritmo mezza","~100 min",R.F+" → RM "+R.RM,"Z2 → Z3/Z4",0,0],
+ ["2027-02-08","Specifico","Facile extra","40 min molto facili","40 min",R.F,"Z1–Z2",1,0],
+ ["2027-02-15","Specifico","Qualità",RS+"2 × 5 km a ritmo mezza, rec. 4′ jogging"+DF,"~75 min","RM "+R.RM,"Z3–Z4",0,1],
+ ["2027-02-15","Specifico","Facile","45 min facili","45 min",R.F,"Z2",0,0],
+ ["2027-02-15","Specifico","Lungo","110 min facili (~19 km)","110 min",R.F,"Z2 (Z3 bassa nel finale va bene)",0,0],
+ ["2027-02-15","Specifico","Facile extra","40 min molto facili","40 min",R.F,"Z1–Z2",1,0],
+ // --- Picco e gara (22 feb – 7 mar)
+ ["2027-02-22","Affinamento","Qualità",RS+"8 km continui a ritmo mezza"+DF,"~65 min","RM "+R.RM,"Z3–Z4",0,1],
+ ["2027-02-22","Affinamento","Facile","40 min facili + 6 × 20″ allunghi","40 min",R.F,"Z2",0,0],
+ ["2027-02-22","Affinamento","Lungo","75 min facili","75 min",R.F,"Z2",0,0],
+ ["2027-03-01","Gara","Qualità corta",RS+"3 × 1 km a ritmo mezza, rec. 2′"+DF+" (martedì)","~40 min","RM "+R.RM,"Z3–Z4",0,1],
+ ["2027-03-01","Gara","Pre-gara","25 min facili + 3 allunghi (giovedì o venerdì)","25 min",R.F,"Z2",0,0],
+ ["2027-03-01","Gara","MEZZA MARATONA","Gara! Sabato 6 (Locarno) o domenica 7 (Stresa). Primi 5 km 5–10″/km più lenti del ritmo mezza, poi ritmo mezza; dal 18° km dai quello che resta. Obiettivo sotto 1h45.","~1h45","RM "+R.RM,"Non guardarla nei primi km",0,0],
+].map((r,i)=>({id: i<8 ? "p"+(i+1) : "n"+(i-7),start:r[0],phase:r[1],session:r[2],plan:clarify(r[3]),duration:r[4],pace:clarifyPace(r[5],r[3]),hr:r[6],optional:!!r[7],hipGated:!!r[8]}));
 window.R_MAIN = R;
 const SEED_BLOCKS = [
   {id:"b0", name:"Rientro",            start:"2026-11-09", end:"2026-11-15", color:"#64748b", goal:"Due corsette leggere dopo lo stop. Solo sensazioni."},
-  {id:"b1", name:"Base aerobica",      start:"2026-11-16", end:"2027-01-10", color:"#0d9488", goal:"Costruire volume facile e la prima soglia. Si chiude con il test 5 km."},
-  {id:"b2", name:"Sviluppo",           start:"2027-01-11", end:"2027-02-07", color:"#2563eb", goal:"Soglia più lunga, ripetute da 1000 m, lungo fino a 100′."},
-  {id:"b3", name:"Specifico mezza",    start:"2027-02-08", end:"2027-03-14", color:"#7c3aed", goal:"Ritmo gara a blocchi sempre più lunghi. Test 10 km il 7 marzo."},
-  {id:"b4", name:"Picco e gara",       start:"2027-03-15", end:"2027-04-04", color:"#dc2626", goal:"Ultimo carico, poi due settimane di scarico e la mezza."},
+  {id:"b1", name:"Base aerobica",      start:"2026-11-16", end:"2027-01-03", color:"#0d9488", goal:"Volume facile e prima soglia. Test 5 km il 13 dicembre per tarare ritmi e stime."},
+  {id:"b2", name:"Sviluppo",           start:"2027-01-04", end:"2027-01-31", color:"#2563eb", goal:"Soglia più lunga, ripetute da 1000 m, lungo fino a 100′. Test 10 km il 31 gennaio."},
+  {id:"b3", name:"Specifico mezza",    start:"2027-02-01", end:"2027-02-21", color:"#7c3aed", goal:"Ritmo gara a blocchi sempre più lunghi, lungo fino a 19 km."},
+  {id:"b4", name:"Picco e gara",       start:"2027-02-22", end:"2027-03-07", color:"#dc2626", goal:"Due settimane di scarico e la mezza (Locarno 6/3 o Stresa 7/3)."},
 ];
 const SEED_EVENTS = [
-  {id:"e1", date:"2027-01-10", kind:"test", title:"Test 5 km", notes:"Ricalibra i ritmi"},
-  {id:"e2", date:"2027-03-07", kind:"test", title:"10 km sotto 45′", notes:"Gara test o prova in piano"},
-  {id:"e3", date:"2027-04-04", kind:"gara", title:"Mezza maratona (da scegliere)", notes:"Obiettivo sotto 1h45 · cambia data quando ti iscrivi"},
+  {id:"e1", date:"2026-12-13", kind:"test", title:"Test 5 km", notes:"Ricalibra ritmi e stime"},
+  {id:"e2", date:"2027-01-31", kind:"test", title:"Test 10 km", notes:"Gara test o prova in piano"},
+  {id:"e3", date:"2027-03-06", kind:"gara", title:"Mezza maratona (Locarno 6/3 o Stresa 7/3)", notes:"Obiettivo sotto 1h45 · cambia nome e data quando ti iscrivi"},
 ];
 
-const DEFAULT_STATE = {version:2, program:SEED_PROGRAM, events:SEED_EVENTS, blocks:SEED_BLOCKS, log:[], settings:{hrMax:199, hrRest:57}};
+const DEFAULT_STATE = {version:2, plan2:true, program:SEED_PROGRAM, events:SEED_EVENTS, blocks:SEED_BLOCKS, log:[], settings:{hrMax:199, hrRest:57}};
 const KEY = "corsa-app-v1";
 
 /* ============ SALVATAGGIO ============ */
@@ -488,7 +496,21 @@ function migrate(){
   S.weekly ??= {};
   S.goals ??= structuredClone(SEED_GOALS);
   S.program.forEach(p => { const np = clarify(p.plan); if(np !== p.plan){ p.pace = clarifyPace(p.pace, p.plan); p.plan = np; } });
-  S.blocks ??= structuredClone(SEED_BLOCKS);   // cicli del programma (modificabili in futuro)      // bilancio settimanale: { "2026-11-16": {feel, note} }
+  S.blocks ??= structuredClone(SEED_BLOCKS);
+  S.refs ??= [];        // prestazioni di riferimento inserite a mano (per le stime)
+  // v24: nuovo programma verso la mezza di inizio marzo. Le corse fatte e le sedute passate restano.
+  if(!S.plan2){
+    const CUT = "2026-11-30", linked = new Set(S.log.map(l=>l.programId).filter(Boolean));
+    S.program = S.program.filter(p => p.start < CUT || linked.has(p.id));
+    SEED_PROGRAM.filter(p => p.start >= CUT && !S.program.some(x=>x.id===p.id)).forEach(p => S.program.push(structuredClone(p)));
+    S.program.sort((a,b)=>a.start.localeCompare(b.start));
+    S.blocks = structuredClone(SEED_BLOCKS);
+    const ev = (id, oldDate) => S.events.find(e=>e.id===id && e.date===oldDate);
+    const set = (id, oldDate) => { const e = ev(id, oldDate), n = SEED_EVENTS.find(x=>x.id===id); if(e) Object.assign(e, n); };
+    set("e1","2027-01-10"); set("e2","2027-03-07"); set("e3","2027-04-04");
+    const g1 = S.goals.find(g=>g.id==="g1" && g.due==="2027-04-04"); if(g1) g1.due = "2027-03-06";
+    S.plan2 = true; save();
+  }   // cicli del programma (modificabili in futuro)      // bilancio settimanale: { "2026-11-16": {feel, note} }
   // vecchio formato "anca durante / giorno dopo" → elenco dolori
   S.log.forEach(l => {
     if(!l.pains){ l.pains = (l.hipDuring!=null && l.hipDuring!=="") ? [{part:"Anca", level:+l.hipDuring, next: l.hipAfter==null||l.hipAfter===""?null:+l.hipAfter}] : []; }
@@ -571,7 +593,7 @@ function clarifyPace(pace, plan){
   return /allunghi/.test(pace||"") ? pace : `${pace}; allunghi ~${STRIDE}`;
 }
 function guideEntries(date){
-  const P = (date||today()) < BASE_END ? RB : R;
+  const P = paces(date);
   return [
     {k:/facil/i, t:"Corsa facile", d:`Passo ${P.F}, in Z2. Test pratico: devi riuscire a parlare in frasi intere. Se ti sembra «troppo lento» è giusto così: è qui che costruisci il motore. In salita rallenta pure, conta lo sforzo, non il passo.`},
     {k:/allung/i, t:"Allunghi (20″)", d:`Brevi accelerazioni da 20 secondi, in piano, alla fine della corsa facile. Parti dal passo facile e accelera gradualmente: negli ultimi 5–10″ arrivi a circa ${STRIDE}, cioè l'85–90% della tua velocità massima. Non è uno sprint: devi sentirti veloce ma sciolto, con spalle rilassate e passi rapidi, e il respiro non va in affanno. Recupero: 1′ camminando (o corsa lentissima) finché il respiro torna normale, poi il successivo. Servono a migliorare tecnica ed economia di corsa, non a stancarti.`},
@@ -725,7 +747,7 @@ function chartPace(){
   pts.forEach((q,i) => g += `<circle cx="${x(i)}" cy="${y(q.p)}" r="4" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/>
     <circle cx="${x(i)}" cy="${y(q.p)}" r="14" fill="transparent" data-tip="${dayLabel(q.l.date)}: ${fmt(q.p)}/km${q.l.hrAvg?" · FC "+q.l.hrAvg:""}"/>`);
   g += `<text x="${l}" y="${h-8}">${dayLabel(runs[0].date)}</text><text x="${w-r}" y="${h-8}" text-anchor="end">${dayLabel(runs[runs.length-1].date)}</text>`;
-  const rb = today() < BASE_END ? RB.F : R.F;
+  const rb = paces().F;
   return chartWrap("Passo delle corse facili (min/km)", "", `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Passo medio delle corse facili nel tempo">${g}</svg>`,
     `Più in alto = più veloce. Obiettivo nei facili: ${rb}. Se a parità di sforzo il passo migliora, stai migliorando.`);
 }
@@ -778,15 +800,15 @@ function renderLog(){
 }
 
 function pacesHtml(){
-  const base = today() < BASE_END, R = base ? RB : window.R_MAIN;
+  const sp = S.paces && today() >= S.paces.from ? S.paces : null, base = !sp && today() < BASE_END, R = paces();
   const rows = [["Facile",R.F,"La maggior parte dei km. Devi poter parlare. Costruisce il motore aerobico senza stancarti."],
     ["Medio",R.M,"Un po' più deciso, ma ancora controllato. Usato nei finali dei lunghi."],
-    ["Ritmo mezza (RM)",R.RM,"Il passo della gara: 4:58/km = 1h45. Si allena a blocchi sempre più lunghi da febbraio."],
+    ["Ritmo mezza (RM)",R.RM,"Il passo della gara (4:58/km = 1h45). Si allena a blocchi sempre più lunghi da febbraio."],
     ["Soglia",R.S,"«Comodamente duro»: sostenibile circa un'ora in gara. È il lavoro che più fa scendere il tempo sulla mezza."],
     ["Ripetute",R.V,"Sopra la soglia, per 3–5 min alla volta. Alzano il tetto (VO₂max) e rendono la soglia più facile."],
     ["Allunghi (20″)",STRIDE,"Accelerazione progressiva, veloce ma sciolta, mai uno sprint. Recupero 1′ camminando."],
     ["Jogging di recupero","7:00/km o più lento","Corsa lentissima tra le ripetute. Camminare 20–30″ va bene se sei in affanno."]];
-  return `<h2>I tuoi ritmi</h2><div class="small muted" style="margin:-6px 4px 8px">${base?"Blocco base: 10″/km più lenti dei ritmi da 10 km in 48′, fino al test 5 km del 10 gennaio.":"Da un 10 km ~48′. Aggiornali con il risultato del test 5 km."}</div>
+  return `<h2>I tuoi ritmi</h2><div class="small muted" style="margin:-6px 4px 8px">${sp?`Calcolati dal test del ${dayLabel(sp.from)} (${esc(sp.src)}).`:base?"Blocco base: 10″/km più lenti dei ritmi da 10 km in 48′, fino al test 5 km del 13 dicembre. Dopo il test il coach ti propone i ritmi nuovi.":"Da un 10 km ~48′. Dopo il test 5 km il coach ti propone di ricalcolarli."}</div>
     <div class="card">${rows.map(r=>`<div class="zone"><div class="sp"><b>${r[0]}</b><div class="small muted">${r[2]}</div></div><div class="r">${r[1]}</div></div>`).join("")}
     <div class="note" style="margin-top:8px">Regola d'oro: i facili facili, i duri duri. L'errore più comune è correre tutto a ritmo medio.</div></div>`;
 }
@@ -820,7 +842,7 @@ function renderOther(){
   <h2>Ripristino</h2>
   <div class="card"><div class="note">Ricarica il programma per la mezza (16 nov → 4 apr) e le date di test. Il diario delle corse non viene toccato.</div>
     <div class="actions"><button class="btn danger" id="resetProg">Ripristina programma iniziale</button></div></div>
-  <p class="small muted" style="text-align:center">Corsa · versione 23</p>`;
+  <p class="small muted" style="text-align:center">Corsa · versione 24</p>`;
   bindAiSettings();
   $("#exportJson").onclick = exportJson;
   $("#importJson").onclick = () => $("#importFile").click();
@@ -855,6 +877,16 @@ function runSummary(l){
   return o;
 }
 // Metriche calcolate nell'app: danno al coach numeri precisi invece di stime
+// Deriva cardiaca: rapporto velocità/FC nella prima e nella seconda metà (esclusi i primi 10 minuti)
+function driftCalc(tr){
+  if(!tr?.hr || tr.t.length <= 20) return null;
+  const idx = tr.t.map((t,i)=>i).filter(i => tr.t[i] > 600 && tr.hr[i]);
+  if(idx.length <= 20) return null;
+  const half = Math.floor(idx.length/2), eff = ids => { const a = ids[0], b = ids[ids.length-1], v = (tr.d[b]-tr.d[a])/((tr.t[b]-tr.t[a])||1);
+    const hr = ids.reduce((x,i)=>x+tr.hr[i],0)/ids.length; return {v, hr, e: v/hr}; };
+  const e1 = eff(idx.slice(0,half)), e2 = eff(idx.slice(half));
+  return {e1, e2, drift:(e1.e-e2.e)/e1.e*100};
+}
 function runMetrics(l){
   const m = {}, sp = (l.splits||[]).filter(s=>!s.part);
   if(sp.length >= 2){
@@ -869,12 +901,9 @@ function runMetrics(l){
   const tr = l.track;
   if(tr?.hr && tr.t.length > 20){
     // deriva cardiaca: rapporto velocità/FC nella prima e nella seconda metà (escludo i primi 10 minuti)
-    const idx = tr.t.map((t,i)=>i).filter(i => tr.t[i] > 600 && tr.hr[i]);
-    if(idx.length > 20){
-      const half = Math.floor(idx.length/2), eff = ids => { const a = ids[0], b = ids[ids.length-1], v = (tr.d[b]-tr.d[a])/((tr.t[b]-tr.t[a])||1);
-        const hr = ids.reduce((x,i)=>x+tr.hr[i],0)/ids.length; return {v, hr, e: v/hr}; };
-      const e1 = eff(idx.slice(0,half)), e2 = eff(idx.slice(half)), drift = (e1.e-e2.e)/e1.e*100;
-      m.deriva_cardiaca = `${drift.toFixed(1)}% (FC media ${Math.round(e1.hr)} → ${Math.round(e2.hr)} bpm; <5% = buona base aerobica, solo valida per corse a ritmo costante)`;
+    const dc = driftCalc(tr);
+    if(dc){ const {e1, e2, drift} = dc;
+      m.deriva_cardiaca = `${drift.toFixed(1)}% (FC media ${Math.round(e1.hr)} → ${Math.round(e2.hr)} bpm; <5% ottima, 5–10% normale in un lungo che si allunga; valida solo a ritmo costante)`;
     }
     const zmax = Math.max(...tr.hr.filter(Boolean)); m.fc_picco_percento_max = `${Math.round(zmax/S.settings.hrMax*100)}% della FC max impostata`;
   }
@@ -894,8 +923,14 @@ function runDetailForAI(l){
   } else if(l.hrZonesMin) o.minuti_zone_fc = Object.fromEntries(l.hrZonesMin.map((m,i)=>["Z"+(i+1), m]));
   return o;
 }
+function athleteStory(){
+  const runs = [...S.log].sort((a,b)=>a.date.localeCompare(b.date));
+  let clean = 0; for(let i=runs.length-1; i>=0; i--){ if(painOf(runs[i])>0) break; clean++; }
+  const wk = [4,3,2,1].map(i => { const w = addDays(mondayOf(today()),-7*i); return S.log.filter(l=>l.date>=w && l.date<=addDays(w,6)).length; });
+  return `Rientrato a inizio novembre 2026 dopo un fastidio all'anca. ${clean ? `Ultime ${clean} uscite senza alcun dolore${clean===runs.length?" (tutte da quando usa l'app)":""}.` : "Nell'ultima uscita ha segnalato un dolore (vedi i dati)."} Uscite nelle ultime 4 settimane: ${wk.join(", ")}. Gara obiettivo anticipata a inizio marzo 2027 (programma già adattato: segue un piano progressivo con un test 5 km a metà dicembre e un test 10 km a fine gennaio).`;
+}
 function aiContext(l){
-  const t = today(), P = t < BASE_END ? RB : R;
+  const t = today(), P = paces(t);
   const upcoming = S.program.filter(p => p.start >= mondayOf(t) && p.start <= addDays(mondayOf(t),14) && !logFor(p.id))
     .map(p => ({id:p.id, settimana:weekLabel(p.start), fase:p.phase, seduta:p.session, piano:p.plan, durata:p.duration, passo:p.pace, fc:p.hr, facoltativa:!!p.optional}));
   const recent = S.log.filter(x => x.id!==l.id && x.date >= addDays(t,-21)).sort((a,b)=>a.date.localeCompare(b.date)).map(runSummary);
@@ -906,15 +941,21 @@ function aiContext(l){
       ritmi_attuali: {facile:P.F, medio:P.M, ritmo_mezza:P.RM, soglia:P.S, ripetute:P.V, allunghi:STRIDE},
       obiettivi: S.goals.filter(g=>!g.done).map(g=>`${goalTitle(g)} — priorità ${g.prio}/5${g.due?", entro "+g.due:""}`),
       eventi: S.events.filter(e=>e.date>=t).map(e=>`${e.date} ${e.kind}: ${e.title}`),
-      blocco_attuale: blockOf(t)?.name || null, storia: "Rientro da un fastidio all'anca a inizio novembre; 3 uscite a settimana (a volte 2 o 4)."},
+      stime_gara: [5,10,21.0975].map(km=>{ const e = bestEstimate(km); return e ? `${distName(km)}: ~${fmtTime(e.sec)} (da ${e.src.label})` : null; }).filter(Boolean).join("; ")
+        || "Nessun test o gara ancora: NON stimare le prestazioni dalle corse facili.",
+      blocco_attuale: blockOf(t)?.name || null, storia: athleteStory()},
     bilanci_settimanali: weekly, corse_ultime_3_settimane: recent, corsa_da_valutare: runDetailForAI(l), prossime_sedute: upcoming};
 }
-const AI_SYSTEM = `Sei un allenatore di corsa esperto e prudente che segue un atleta amatoriale (obiettivo principale: mezza maratona sotto 1h45 in primavera). Rispondi SEMPRE in italiano, in modo diretto e concreto, senza giri di parole.
+const AI_SYSTEM = `Sei un allenatore di corsa esperto ed equilibrato che segue un atleta amatoriale (obiettivo principale: mezza maratona sotto 1h45 a inizio marzo 2027). Rispondi SEMPRE in italiano, in modo diretto e concreto, senza giri di parole.
 Regole:
 - Valuta la corsa rispetto alla seduta prevista: passo nelle fasce giuste? FC coerente? Sforzo percepito sensato? Dolori?
-- Non aumentare mai il carico più del 10% da una settimana all'altra. Nel dubbio, sii conservativo.
+- Il programma è già progressivo e pensato per la data della gara: seguilo. Proponi di rallentare la progressione solo con segnali concreti: dolore 3/10 o più, sforzo 7+ in una corsa facile, stanchezza riferita nel bilancio settimanale, oppure più segnali deboli insieme. Un singolo dato «da monitorare» non basta per frenare.
+- Frequenza cardiaca: le zone sono STIME (FC max non misurata) e il sensore al polso può sbagliare (es. agganciarsi alla cadenza). Nelle corse facili e nei lunghi contano prima lo sforzo percepito e il test della conversazione. Se la FC sale di qualche battito oltre il limite della Z2 nella seconda metà di un lungo con sforzo basso, è normale (deriva cardiaca, caldo, idratazione): segnalalo con calma, non è un motivo per frenare.
+- Deriva cardiaca: sotto 5% ottima; 5–10% normale per un amatore in un lungo che si allunga; oltre 10% da guardare solo se anche lo sforzo era alto o il passo è calato.
+- Le corse facili devono essere davvero facili: se sono state corse chiaramente troppo forte (sforzo alto, FC stabilmente in Z3 dall'inizio), dillo.
+- Non stimare le prestazioni di gara dalle corse facili: usa solo "stime_gara" (da test e gare).
+- Non aumentare il carico più del 10% a settimana rispetto a quanto previsto dal programma.
 - Dolore 3/10 o più: niente qualità finché non torna a 0-2. Dolore 4+ ripetuto o in peggioramento: consiglia di fermarsi e farsi valutare da un professionista.
-- Le corse facili devono essere davvero facili: se sono state corse troppo forte, dillo.
 - Puoi proporre modifiche SOLO alle sedute in "prossime_sedute", usando il loro "id". Mantieni lo stesso stile di scrittura del piano (es. "15′ riscaldamento facile + 3 × 8′ a soglia, rec. 2′ jogging + 10′ defaticamento lentissimo").
 - Non sei un medico: per dolori o sintomi strani rimanda a un professionista.
 Rispondi SOLO con un oggetto JSON valido, senza testo prima o dopo, senza blocchi di codice.`;
@@ -1091,7 +1132,7 @@ function bindAiSettings(){
    Priorità 1–5: decide l'ordine e qual è il «focus» del momento.
    Gli obiettivi misurabili si controllano da soli a ogni corsa salvata. */
 const SEED_GOALS = [
-  {id:"g1", type:"tempo", km:21.0975, sec:105*60, title:"Mezza maratona sotto 1h45", prio:5, due:"2027-04-04", note:"Obiettivo principale della primavera"},
+  {id:"g1", type:"tempo", km:21.0975, sec:105*60, title:"Mezza maratona sotto 1h45", prio:5, due:"2027-03-06", note:"Obiettivo principale della primavera"},
   {id:"g2", type:"tempo", km:10,      sec:45*60,  title:"10 km sotto 45′",          prio:4, due:"2027-03-07", note:""},
   {id:"g3", type:"tempo", km:5,       sec:20*60,  title:"5 km sotto 20′",           prio:2, due:"",           note:"Più a lungo termine"},
 ];
@@ -1125,22 +1166,52 @@ function bestEffort(l, km){
   if(tot && m >= D*0.98 && m <= D*1.05){ const est = tot*D/m; if(best==null || est < best) best = est; }
   return best;
 }
+// Prove «a tutta» (test, gare) e prestazioni inserite a mano: le UNICHE usate per le stime (le corse facili no)
+function perfKm(l){
+  const p = S.program.find(x=>x.id===l.programId), s = `${p?.session||""} ${l.type||""}`;
+  if(!/test|gara|mezza maratona/i.test(s) || /test 30/i.test(s)) return null;
+  const m = s.match(/(\d+(?:[.,]\d+)?)\s*km/i); if(m) return parseFloat(m[1].replace(",","."));
+  return /mezza/i.test(s) ? 21.0975 : null;
+}
+function perfSources(){
+  const out = [];
+  S.log.forEach(l => { const km = perfKm(l); if(!km) return; const sec = bestEffort(l, km); if(!sec) return;
+    const name = S.program.find(x=>x.id===l.programId)?.session || l.type || "Test";
+    out.push({km, sec, date:l.date, logId:l.id, label:`${name} del ${dayLabel(l.date)}: ${fmtTime(sec)}`}); });
+  (S.refs||[]).forEach(r => out.push({km:r.km, sec:r.sec, date:r.date, refId:r.id, label:`${distName(r.km)} in ${fmtTime(r.sec)} (${dayLabel(r.date)}${r.note?", "+r.note:""})`}));
+  return out.sort((a,b)=>a.date.localeCompare(b.date));
+}
+const riegel = (src, km) => src.sec*Math.pow(km/src.km, 1.06);
+function bestEstimate(km, asOf){
+  asOf = asOf || today(); let best = null;
+  perfSources().filter(x => x.date<=asOf && x.date>=addDays(asOf,-150)).forEach(x => { const e = riegel(x,km); if(!best || e<best.sec) best = {sec:e, src:x}; });
+  return best;
+}
+function addRef(){
+  const d = prompt("Distanza in km (es. 5, 10, 21.1):"); if(d==null) return;
+  const km = parseFloat(String(d).replace(",",".")); if(!(km>=1 && km<=50)) return toast("Distanza non valida");
+  const tm = prompt("Tempo (es. 23:40 oppure 1:49:30):"); if(tm==null) return;
+  const sec = parseTime(tm); if(!sec || sec/km < 150 || sec/km > 600) return toast("Tempo non valido");
+  const dt = prompt("Data (AAAA-MM-GG):", today()); if(dt==null) return;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dt.trim())) return toast("Data non valida");
+  const note = (prompt("Nota (facoltativa, es. «gara di paese»):", "") || "").trim();
+  S.refs.push({id:"r"+uid(), km: Math.abs(km-21.1)<0.15 ? 21.0975 : km, sec, date:dt.trim(), note}); save(); render(); toast("Prestazione salvata");
+}
 function goalStatus(g){   // {best, date, ok, pct, text}
   if(g.type==="tempo"){
     let best = null, date = null, logId = null;
     S.log.forEach(l => { const b = bestEffort(l, g.km); if(b!=null && (best==null || b<best)){ best = b; date = l.date; logId = l.id; } });
     const ok = best!=null && best <= g.sec;
-    const gapKm = best!=null ? (best-g.sec)/g.km : null;
-    if(best==null){   // nessuna corsa su questa distanza: stima con la formula di Riegel dalle uscite più veloci
-      let est = null, from = null;
-      S.log.forEach(l => { const m = (l.km||0)*1000, t = totalSec(l); if(m < 3000 || !t) return;
-        const e = t*Math.pow(g.km*1000/m, 1.06); if(est==null || e < est){ est = e; from = l; } });
-      if(est) return {best:null, ok:false, pct: Math.min(100, g.sec/est*100),
-        text: `Stima dalle tue corse: <b>~${fmtTime(est)}</b> (da ${String(from.km).replace(".",",")} km del ${dayLabel(from.date)}; le corse facili la rendono prudente)`};
+    if(ok) return {best, date, logId, ok, pct:100, text:`Fatto in ${fmtTime(best)}`};
+    const est = bestEstimate(g.km), rec = best!=null ? `Miglior tempo in allenamento: ${fmtTime(best)} (${dayLabel(date)})` : "";
+    if(est){
+      const gap = (est.sec-g.sec)/g.km;
+      return {best, date, logId, ok, pct: Math.min(100, g.sec/est.sec*100),
+        text: `Stima attuale: <b>~${fmtTime(est.sec)}</b> · ${gap<=0 ? "sei già nei tempi" : `mancano ~${Math.round(gap)}″/km`}<br><span class="small">da ${esc(est.src.label)}</span>${rec?"<br>"+rec:""}`};
     }
+    const nt = S.events.filter(e=>e.kind==="test" && e.date>=today()).sort((a,b)=>a.date.localeCompare(b.date))[0];
     return {best, date, logId, ok, pct: best ? Math.min(100, g.sec/best*100) : 0,
-      text: best==null ? "Nessuna corsa su questa distanza ancora" : ok ? `Fatto in ${fmtTime(best)}` :
-        `Record: <b>${fmtTime(best)}</b> (${dayLabel(date)}) · mancano ${fmtTime(best-g.sec)}, cioè ${Math.round(gapKm)}″/km`};
+      text: `Stima: <b>serve un test</b> (le corse facili non dicono quanto vali)${nt?`. Prossimo: ${esc(nt.title)}, ${dayLabel(nt.date)}`:""}. Oppure inserisci una prestazione recente qui sotto.${rec?"<br>"+rec:""}`};
   }
   if(g.type==="distanza"){
     const top = [...S.log].sort((a,b)=>(b.km||0)-(a.km||0))[0], best = top?.km || 0;
@@ -1184,6 +1255,11 @@ function goalsHtml(){
       ${g.type!=="libero"?`<div class="gbar"><i style="width:${st.pct}%"></i></div>`:""}
       <div class="small muted">${g.due?`Entro ${dayLabel(g.due)} ${parseD(g.due).getFullYear()}${days>=0?` · tra ${days} gg`:" · scaduto"}`:"Senza scadenza"}${g.note&&g.type!=="libero"?" · "+esc(g.note):""}</div></div>`; });
   h += `<button class="btn" data-newgoal style="width:100%">+ Nuovo obiettivo</button>`;
+  const src = perfSources();
+  h += `<h2>Prestazioni di riferimento</h2><div class="small muted" style="margin:-6px 4px 8px">Le stime usano solo test, gare e i tempi che inserisci qui (ultimi 5 mesi), non le corse facili.</div><div class="card">`
+    + (src.length ? [...src].reverse().map(x=>`<div class="row small" style="margin:6px 0"><span class="sp">${x.refId?"✍️":"⏱️"} ${esc(x.label)}<br><span class="muted">≈ 10 km ${fmtTime(riegel(x,10))} · mezza ${fmtTime(riegel(x,21.0975))}</span></span>${x.refId?`<button class="btn" data-delref="${x.refId}">✕</button>`:""}</div>`).join("")
+      : `<div class="small muted">Ancora nessuna. Quando registri il test 5 km del 13 dicembre comparirà qui da solo.</div>`)
+    + `<button class="btn" data-addref style="width:100%;margin-top:8px">+ Aggiungi una prestazione (gara o prova a tutta)</button></div>`;
   if(done.length) h += `<h2>Raggiunti 🏆</h2>` + done.map(g => `<div class="card goal done" data-goal="${g.id}"><div class="row"><b class="sp">✓ ${esc(goalTitle(g))}</b>${starsHtml(g.prio)}</div>
     <div class="small muted">${dayLabel(g.done.date)} ${parseD(g.done.date).getFullYear()}${g.type==="tempo"&&g.done.best?" · "+fmtTime(g.done.best):""}</div></div>`).join("");
   return h;
@@ -1340,7 +1416,86 @@ function renderCalendar(){
     }).join("");
     html += `<button class="btn" data-newev="${t}" style="width:100%">+ Aggiungi gara o test</button>`;
   }
+  html += perfChartsHtml();
   $("#view").innerHTML = html;
+}
+
+/* ============ ANDAMENTO (scheda Calendario) ============ */
+function trendOf(pts){
+  if(pts.length < 3) return null;
+  const d0 = parseD(pts[0].date), xs = pts.map(p=>(parseD(p.date)-d0)/864e5), ys = pts.map(p=>p.v), n = xs.length;
+  const mx = xs.reduce((a,b)=>a+b,0)/n, my = ys.reduce((a,b)=>a+b,0)/n;
+  const den = xs.reduce((a,x)=>a+(x-mx)**2,0); if(!den) return null;
+  const slope = xs.reduce((a,x,i)=>a+(x-mx)*(ys[i]-my),0)/den, a0 = my - slope*mx, span = xs[n-1];
+  return {at: x => a0 + slope*x, span, first: a0, last: a0 + slope*span, delta: slope*span};
+}
+const sgn = (v, f) => (v>0?"+":v<0?"−":"±") + f(Math.abs(v));
+function timeChart({title, pts, fmt, invert, color, ref, refLabel, explain}){
+  const wrap = (svg, legend, txt) => `<div class="card chart"><b>${title}</b>${legend?`<div class="lg">${legend}</div>`:""}${svg}<div class="cap">${svg?"Tocca un punto per i dettagli.":""}</div><div class="small muted" style="margin-top:2px">${txt}</div></div>`;
+  if(pts.length < 2) return wrap("", "", "Servono almeno 2 corse con questi dati.");
+  const {w,l,r,t} = CH, h = 160, b = 22, iw = w-l-r-4, ih = h-t-b;
+  const d0 = parseD(pts[0].date), span = Math.max(1, (parseD(pts[pts.length-1].date)-d0)/864e5);
+  const X = d => l + 4 + (parseD(d)-d0)/864e5/span*iw;
+  const vs = pts.map(p=>p.v).concat(ref!=null ? [ref] : []);
+  let lo = Math.min(...vs), hi = Math.max(...vs); const pad = (hi-lo)*0.12 || Math.abs(hi)*0.05 || 1; lo -= pad; hi += pad;
+  const Y = v => invert ? t + (v-lo)/(hi-lo)*ih : t + ih - (v-lo)/(hi-lo)*ih;
+  let g = [lo+pad, (lo+hi)/2, hi-pad].map(v=>`<line class="grid" x1="${l}" x2="${w-r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${l-4}" y="${Y(v)+3}" text-anchor="end">${fmt(v)}</text>`).join("");
+  if(ref!=null) g += `<line x1="${l}" x2="${w-r}" y1="${Y(ref)}" y2="${Y(ref)}" stroke="var(--muted)" stroke-dasharray="4 3"/><text x="${w-r}" y="${Y(ref)-4}" text-anchor="end">${refLabel}</text>`;
+  const tr = trendOf(pts);
+  if(tr && pts.length >= 4) g += `<line x1="${X(pts[0].date)}" y1="${Y(tr.first)}" x2="${X(pts[pts.length-1].date)}" y2="${Y(tr.last)}" stroke="${color}" stroke-width="2" stroke-dasharray="7 5" opacity=".55"/>`;
+  g += `<polyline points="${pts.map(p=>`${X(p.date).toFixed(1)},${Y(p.v).toFixed(1)}`).join(" ")}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" opacity=".85"/>`;
+  pts.forEach(p => g += `<circle cx="${X(p.date)}" cy="${Y(p.v)}" r="4" fill="${color}" stroke="var(--card)" stroke-width="2"/><circle cx="${X(p.date)}" cy="${Y(p.v)}" r="14" fill="transparent" data-tip="${esc(p.tip)}"/>`);
+  g += `<text x="${l+4}" y="${h-6}">${dayLabel(pts[0].date)}</text><text x="${w-r}" y="${h-6}" text-anchor="end">${dayLabel(pts[pts.length-1].date)}</text>`;
+  const legend = tr && pts.length >= 4 ? `<span><i style="background:${color}"></i>uscite</span><span><i style="height:0;border-top:2px dashed ${color};border-radius:0"></i>tendenza</span>` : "";
+  return wrap(`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}">${g}</svg>`, legend, typeof explain==="function" ? explain(pts.length>=4 ? tr : null) : explain);
+}
+function chartKmWeeks(){
+  const now = mondayOf(today()), weeks = Array.from({length:12}, (_,i)=>addDays(now, -7*(11-i)));
+  const data = weeks.map(w => ({w, km: S.log.filter(l=>l.date>=w && l.date<=addDays(w,6)).reduce((a,l)=>a+(+l.km||0),0)}));
+  if(!data.some(d=>d.km)) return "";
+  const max = niceMax(Math.max(10, ...data.map(d=>d.km)));
+  const {w,h,l,r,t,b} = CH, iw = w-l-r, ih = h-t-b, bw = iw/data.length, y = v => t+ih-(v/max)*ih;
+  let g = [0,max/2,max].map(v=>`<line class="grid" x1="${l}" x2="${w-r}" y1="${y(v)}" y2="${y(v)}"/><text x="${l-4}" y="${y(v)+3}" text-anchor="end">${v}</text>`).join("");
+  data.forEach((d,i) => { const x = l+i*bw+2, bwi = bw-4, cur = d.w===now;
+    if(d.km) g += `<path d="M${x},${t+ih}V${y(d.km)+4}q0,-4 4,-4h${bwi-8}q4,0 4,4V${t+ih}Z" fill="var(--accent)" opacity="${cur?.55:1}"/>`;
+    if(i%3===2 || cur) g += `<text x="${x+bwi/2}" y="${h-8}" text-anchor="middle" style="${cur?"font-weight:700;fill:var(--ink)":""}">${cur?"ora":parseD(d.w).getDate()+"/"+(parseD(d.w).getMonth()+1)}</text>`;
+    g += `<rect x="${l+i*bw}" y="${t}" width="${bw}" height="${ih+b}" fill="transparent" data-tip="Sett. ${weekLabel(d.w)}: ${d.km.toFixed(1).replace(".",",")} km${cur?" (in corso)":""}"/>`; });
+  return `<div class="card chart"><b>Km per settimana</b><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Km corsi per settimana">${g}</svg><div class="cap">Tocca una settimana per i dettagli.</div></div>`;
+}
+function perfChartsHtml(){
+  const easy = S.log.filter(l => isEasyLog(l) && (+l.km)>=3 && totalSec(l)).sort((a,b)=>a.date.localeCompare(b.date));
+  const withHr = easy.filter(l => +l.hrAvg > 0), dec = (v,n) => v.toFixed(n).replace(".",",");
+  let h = `<h2>Come stai andando</h2><div class="small muted" style="margin:-6px 4px 8px">Le corse facili e i lunghi sono confrontabili tra loro: se a parità di sforzo il cuore lavora meno, stai migliorando.</div>`;
+  if(easy.length < 2) return h + `<div class="card note">Servono almeno 2 corse facili con distanza e durata (meglio con la FC media).</div>`;
+  const tipOf = l => `${dayLabel(l.date)} · ${dec(+l.km,1)} km a ${fmtPace(totalSec(l)/l.km)}/km${l.hrAvg?" · FC "+l.hrAvg:""}`;
+  // 1) Efficienza: metri per battito
+  h += timeChart({title:"Efficienza aerobica (metri per battito)", color:"var(--accent)", fmt:v=>dec(v,2),
+    pts: withHr.map(l => { const v = (l.km*1000/(totalSec(l)/60))/l.hrAvg; return {date:l.date, v, tip:`${tipOf(l)} → ${dec(v,2)} m/battito`}; }),
+    explain: tr => `Quanti metri fai per ogni battito del cuore. Più in alto = più strada con la stessa fatica: è il segnale più pulito che la base aerobica cresce.${tr?` Tendenza: <b>${sgn(tr.delta/tr.first*100, v=>dec(v,1))}%</b> dal ${dayLabel(withHr[0].date)}.`:""}`});
+  // 2) FC media
+  const z2 = zones()[1].hi;
+  h += timeChart({title:"FC media nelle corse facili (bpm)", color:COL.hr, fmt:v=>Math.round(v), ref:z2, refLabel:`fine Z2 · ${z2}`,
+    pts: withHr.map(l => ({date:l.date, v:+l.hrAvg, tip:tipOf(l)})),
+    explain: tr => `Guardala insieme al passo qui sotto: FC che scende a passo simile vuol dire che sei più in forma.${tr?` Tendenza: <b>${sgn(tr.delta, v=>Math.round(v))} bpm</b>.`:""}`});
+  // 3) Passo medio
+  h += timeChart({title:"Passo medio nelle corse facili (min/km)", color:COL.pace, fmt:fmtPace, invert:true,
+    pts: easy.map(l => ({date:l.date, v:totalSec(l)/l.km, tip:tipOf(l)})),
+    explain: tr => `Più in alto = più veloce. Nei facili non è un obiettivo andare più forte: conta che la FC scenda a parità di passo.${tr?` Tendenza: ${Math.abs(tr.delta)<2?"<b>stabile</b>":`<b>${Math.round(Math.abs(tr.delta))}″/km più ${tr.delta<0?"veloce":"lento"}</b>`}.`:""}`});
+  // 4) Deriva cardiaca nelle uscite da 45′+
+  const dr = easy.filter(l => totalSec(l) >= 45*60).map(l => ({l, d:driftCalc(l.track)})).filter(x => x.d);
+  h += timeChart({title:"Deriva cardiaca nelle uscite da 45′ o più", color:COL.alt, fmt:v=>Math.round(v)+"%", ref:5, refLabel:"5% = ottima",
+    pts: dr.map(x => ({date:x.l.date, v:x.d.drift, tip:`${tipOf(x.l)} · ${fmtDur(totalSec(x.l))} · deriva ${dec(x.d.drift,1)}% (FC ${Math.round(x.d.e1.hr)} → ${Math.round(x.d.e2.hr)})`})),
+    explain: `Quanto sale la FC nella seconda metà a passo costante. Sotto 5% ottima, 5–10% normale quando il lungo si allunga. Se a parità di durata cala, la resistenza migliora.${dr.length<2?" Servono uscite importate dal file dell'orologio, con la FC.":""}`});
+  // 5) Stima mezza da test e gare
+  const src = perfSources();
+  if(src.length >= 2) h += timeChart({title:"Stima mezza maratona (da test e gare)", color:"#7c3aed", fmt:fmtTime, invert:true, ref:6300, refLabel:"obiettivo 1:45:00",
+    pts: src.map(x => ({date:x.date, v:riegel(x,21.0975), tip:`${x.label} → mezza ~${fmtTime(riegel(x,21.0975))}`})),
+    explain:"Più in alto = più veloce. Ogni punto è un test, una gara o una prestazione che hai inserito, convertita sulla mezza (formula di Riegel)."});
+  else if(src.length === 1){ const e = riegel(src[0],21.0975);
+    h += `<div class="card"><b>Stima mezza maratona</b><div class="count" style="margin:6px 0">~${fmtTime(e)}</div><div class="small muted">Da ${esc(src[0].label)} · obiettivo 1:45:00 (${e<=6300?"ci sei":`mancano ~${Math.round((e-6300)/21.0975)}″/km`}). Con il test 10 km di fine gennaio vedrai anche la tendenza.</div></div>`; }
+  else h += `<div class="card"><b>Stima mezza maratona</b><div class="small muted" style="margin-top:4px">Compare dopo il test 5 km del 13 dicembre (o se inserisci una gara recente nel Coach → «Prestazioni di riferimento»). Le corse facili non bastano per stimarla.</div></div>`;
+  // 6) Km per settimana
+  return h + chartKmWeeks();
 }
 
 function openDay(ds){
@@ -1423,6 +1578,16 @@ function nextWeekDraft(hipOk){
   return {start: ns, scarico, sessions: out};
 }
 
+// Sostituisce i vecchi ritmi con i nuovi nelle sedute future non ancora fatte
+function applyPaces(nv, src){
+  const olds = [R, RB, S.paces?.v].filter(Boolean), keys = ["F","M","RM","S","V"], now = mondayOf(today());
+  S.program.forEach(p => { if(p.start < now || logFor(p.id)) return;
+    ["plan","pace"].forEach(f => { let x = p[f] || "";
+      keys.forEach((k,i) => olds.forEach(o => { x = x.split(o[k]).join("§"+i+"§"); }));
+      keys.forEach((k,i) => { x = x.split("§"+i+"§").join(nv[k]); });
+      p[f] = x; }); });
+  S.paces = {v:nv, from:src.date, fromLog:src.logId, src:src.label};
+}
 function coachProposals(){
   const P = [], t = today(), now = mondayOf(t), next = addDays(now,7), last = addDays(now,-7);
   const z2hi = zones()[1].hi;
@@ -1523,6 +1688,16 @@ function coachProposals(){
         replaceSessions(race.map(p => isQuality(p) ? toEasy(p,"Facile + allunghi pre-gara") : scaleSession(p,0.6)));
       }});
   });
+
+  // 5b) TEST FATTO → ricalcola i ritmi
+  const lastPerf = perfSources().filter(x=>x.logId && x.date>=addDays(t,-21)).pop();
+  if(lastPerf && S.paces?.fromLog !== lastPerf.logId){
+    const nv = pacesFrom5k(riegel(lastPerf,5)), ov = paces(), names = {F:"Facile", M:"Medio", RM:"Ritmo mezza", S:"Soglia", V:"Ripetute"};
+    add({key:"paces-"+lastPerf.logId, level:"info", title:"Test fatto: aggiorniamo i ritmi",
+      why:`${esc(lastPerf.label)} (${fmtPace(lastPerf.sec/lastPerf.km)}/km). Equivale a circa <b>${fmtTime(riegel(lastPerf,10))}</b> sui 10 km e <b>${fmtTime(riegel(lastPerf,21.0975))}</b> sulla mezza.`,
+      what:`<table class="small" style="width:100%;margin-bottom:6px">${Object.keys(names).map(k=>`<tr><td>${names[k]}</td><td class="muted">${ov[k]}</td><td>→ <b>${nv[k]}</b></td></tr>`).join("")}</table>Aggiorno i ritmi e i passi scritti nelle sedute da oggi in poi. Le corse già fatte restano come sono.`,
+      label:"Accetta", apply:()=> applyPaces(nv, lastPerf)});
+  }
 
   // 6) TEST
   if(!S.settings.restMeasured) add({key:"resthr", level:"info", title:"Test: misura la FC a riposo",
@@ -1879,7 +2054,7 @@ function smoothPace(tr){   // passo (s/km) su una finestra di ~12 secondi: togli
 const fmtPace = p => p==null ? "–" : `${Math.floor(p/60)}:${String(Math.round(p%60)).padStart(2,"0")}`;
 // Fasce di passo dai tuoi ritmi (blocco base o principale, in base alla data della corsa)
 function paceBands(date){
-  const P = date < BASE_END ? RB : R;
+  const P = paces(date);
   const rng = s => { const m = s.match(/(\d+):(\d+)\D+(\d+):(\d+)/); return [(+m[1])*60+(+m[2]), (+m[3])*60+(+m[4])]; };
   const V = rng(P.V), Sg = rng(P.S), RMr = rng(P.RM), M = rng(P.M), F = rng(P.F), mid = (a,b) => Math.round((a+b)/2);
   return [
@@ -2040,7 +2215,9 @@ $("#progDlg").addEventListener("close", () => {
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); scrollTo(0,0); });
 $("#fab").onclick = () => openLog(null, null);
 $("#view").addEventListener("click", e => {
-  const t = e.target.closest("[data-do],[data-editlog],[data-editprog],[data-addprog],[data-day],[data-cal],[data-newev],[data-editev],[data-week],[data-backup],[data-goto],[data-run],[data-goal],[data-newgoal],[data-newgoal-go],[data-aihist],[data-aihistall]"); if(!t) return;
+  const t = e.target.closest("[data-do],[data-editlog],[data-editprog],[data-addprog],[data-day],[data-cal],[data-newev],[data-editev],[data-week],[data-backup],[data-goto],[data-run],[data-goal],[data-newgoal],[data-newgoal-go],[data-aihist],[data-aihistall],[data-addref],[data-delref]"); if(!t) return;
+  if(t.dataset.addref!==undefined){ addRef(); return; }
+  if(t.dataset.delref){ if(confirm("Eliminare questa prestazione?")){ S.refs = S.refs.filter(r=>r.id!==t.dataset.delref); save(); render(); } return; }
   if(t.dataset.run){ openRun(t.dataset.run); return; }
   if(t.dataset.aihist){ openCoach(t.dataset.aihist, false); return; }
   if(t.dataset.aihistall!==undefined){ aiHistAll = true; render(); return; }
