@@ -140,6 +140,7 @@
   /* sedute colorate per tipo */
   .week .body{padding:8px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
   .sess.kind{border:1px solid var(--line);border-left:6px solid var(--kc);border-radius:12px;background:var(--card)}
+  .sess.kind.next{box-shadow:0 0 0 2px var(--kc);scroll-margin-top:90px}
   .sess.kind.isdone{background:color-mix(in srgb, var(--kc) 7%, var(--card))}
   .sess.addrow{border-top:0;padding:2px 4px}
   .ktag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--kc);white-space:nowrap}
@@ -664,8 +665,18 @@ function blockHeader(b){
     <div class="prog"><i style="width:${Math.round(passed/n*100)}%"></i></div></div>`;
 }
 
+// Prossima seduta da fare: la prima non registrata e non facoltativa, da questa settimana in poi
+function nextSession(){
+  const now = mondayOf(today());
+  return S.program.filter(p => p.start >= now && !p.optional && !logFor(p.id)).sort((a,b)=>a.start.localeCompare(b.start))[0] || null;
+}
+function goToNext(){
+  const el = document.getElementById("next-sess");
+  if(el) requestAnimationFrame(() => el.scrollIntoView({block:"start"})); else scrollTo(0,0);
+}
 function renderProgram(){
   $("#title").textContent = "Programma";
+  const nx = nextSession();
   const now = mondayOf(today());
   const ws = weekStats(now);
   $("#subtitle").textContent = `Questa settimana: ${ws.n} uscit${ws.n===1?"a":"e"} · ${ws.km.toFixed(1)} km · ${fmtDur(ws.sec)}`;
@@ -681,7 +692,7 @@ function renderProgram(){
     const list = weeks[k], phase = list[0].phase;
     const done = list.filter(p => logFor(p.id)).length, req = list.filter(p=>!p.optional).length;
     const isNow = k===now, past = addDays(k,6) < today();
-    html += `<details class="week ${isNow?"now":""}" ${isNow || (!past && k>now && k<=addDays(now,7)) ? "open":""}>
+    html += `<details class="week ${isNow?"now":""}" ${isNow || (!past && k>now && k<=addDays(now,7)) || (nx && nx.start===k) ? "open":""}>
       <summary><div class="sp"><h3>${weekLabel(k)} ${isNow?'<span class="pill">questa settimana</span>':""}</h3>
       <div class="kdots">${list.map(p=>{ const kd = sessKind(p), dn = logFor(p.id); return `<span class="kdot ${dn?"on":""} ${p.optional?"opt":""}" style="--kc:${kd.c}" title="${esc(p.session)}">${dn?"✓":kd.i}</span>`; }).join("")}<span class="small muted" style="margin-left:4px">${esc(phase)}</span></div>
       ${eventsInWeek(k).map(e=>`<div class="small"><span class="ev ev-${e.kind}" style="color:#fff;border-radius:4px;padding:1px 6px">${EV_ICON[e.kind]} ${esc(e.title)}</span> ${dayLabel(e.date)}</div>`).join("")}</div>
@@ -691,7 +702,9 @@ function renderProgram(){
     list.forEach(p => {
       const l = logFor(p.id);
       const kd = sessKind(p);
-      html += `<div class="sess kind ${l?"isdone":""}" style="--kc:${kd.c}"><div class="row"><span class="ktag">${kd.n}</span><b class="sp">${esc(p.session)}</b>
+      const isNext = nx && nx.id===p.id;
+      html += `<div class="sess kind ${l?"isdone":""} ${isNext?"next":""}" ${isNext?'id="next-sess"':""} style="--kc:${kd.c}"><div class="row"><span class="ktag">${kd.n}</span><b class="sp">${esc(p.session)}</b>
+        ${isNext?'<span class="pill" style="background:var(--kc);color:#fff">👉 prossima</span>':""}
         ${p.optional?'<span class="pill">facoltativa</span>':""}
         ${p.hipGated?'<span class="pill warn" title="Solo se non hai dolori">se ok*</span>':""}
         ${l?'<span class="pill done">✓ fatto</span>':""}</div>
@@ -842,7 +855,7 @@ function renderOther(){
   <h2>Ripristino</h2>
   <div class="card"><div class="note">Ricarica il programma per la mezza (16 nov → 4 apr) e le date di test. Il diario delle corse non viene toccato.</div>
     <div class="actions"><button class="btn danger" id="resetProg">Ripristina programma iniziale</button></div></div>
-  <p class="small muted" style="text-align:center">Corsa · versione 24</p>`;
+  <p class="small muted" style="text-align:center">Corsa · versione 25</p>`;
   bindAiSettings();
   $("#exportJson").onclick = exportJson;
   $("#importJson").onclick = () => $("#importFile").click();
@@ -942,7 +955,7 @@ function aiContext(l){
       obiettivi: S.goals.filter(g=>!g.done).map(g=>`${goalTitle(g)} — priorità ${g.prio}/5${g.due?", entro "+g.due:""}`),
       eventi: S.events.filter(e=>e.date>=t).map(e=>`${e.date} ${e.kind}: ${e.title}`),
       stime_gara: [5,10,21.0975].map(km=>{ const e = bestEstimate(km); return e ? `${distName(km)}: ~${fmtTime(e.sec)} (da ${e.src.label})` : null; }).filter(Boolean).join("; ")
-        || "Nessun test o gara ancora: NON stimare le prestazioni dalle corse facili.",
+        || (easyEstimate() ? `Nessun test o gara ancora. Stima INDICATIVA e poco affidabile dalle corse facili: mezza ~${fmtTime(riegel({km:5, sec:easyEstimate().sec5},21.0975))}, 10 km ~${fmtTime(riegel({km:5, sec:easyEstimate().sec5},10))}. Usala con cautela.` : "Nessun test o gara ancora: non stimare le prestazioni dalle corse facili."),
       blocco_attuale: blockOf(t)?.name || null, storia: athleteStory()},
     bilanci_settimanali: weekly, corse_ultime_3_settimane: recent, corsa_da_valutare: runDetailForAI(l), prossime_sedute: upcoming};
 }
@@ -1187,6 +1200,16 @@ function bestEstimate(km, asOf){
   perfSources().filter(x => x.date<=asOf && x.date>=addDays(asOf,-150)).forEach(x => { const e = riegel(x,km); if(!best || e<best.sec) best = {sec:e, src:x}; });
   return best;
 }
+// Stima INDICATIVA dalle corse facili (poco affidabile): passo facile ≈ passo dei 5 km + ~95″/km,
+// corretto un po' con la FC (se nei facili eri sopra la Z2, il passo «vale» di più)
+function easyEstimate(){
+  const z2 = zones()[1].hi, runs = S.log.filter(l => isEasyLog(l) && (+l.km)>=5 && totalSec(l) && l.date>=addDays(today(),-35))
+    .sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);
+  if(runs.length < 3) return null;
+  const adj = runs.map(l => { const p = totalSec(l)/l.km, d = l.hrAvg ? Math.max(-10, Math.min(10, +l.hrAvg - (z2-6))) : 0; return p + d*1.2; }).sort((a,b)=>a-b);
+  const med = adj[Math.floor(adj.length/2)], sec5 = Math.max(14*60, (med-95)*5);
+  return {sec5, n:runs.length};
+}
 function addRef(){
   const d = prompt("Distanza in km (es. 5, 10, 21.1):"); if(d==null) return;
   const km = parseFloat(String(d).replace(",",".")); if(!(km>=1 && km<=50)) return toast("Distanza non valida");
@@ -1210,8 +1233,11 @@ function goalStatus(g){   // {best, date, ok, pct, text}
         text: `Stima attuale: <b>~${fmtTime(est.sec)}</b> · ${gap<=0 ? "sei già nei tempi" : `mancano ~${Math.round(gap)}″/km`}<br><span class="small">da ${esc(est.src.label)}</span>${rec?"<br>"+rec:""}`};
     }
     const nt = S.events.filter(e=>e.kind==="test" && e.date>=today()).sort((a,b)=>a.date.localeCompare(b.date))[0];
-    return {best, date, logId, ok, pct: best ? Math.min(100, g.sec/best*100) : 0,
-      text: `Stima: <b>serve un test</b> (le corse facili non dicono quanto vali)${nt?`. Prossimo: ${esc(nt.title)}, ${dayLabel(nt.date)}`:""}. Oppure inserisci una prestazione recente qui sotto.${rec?"<br>"+rec:""}`};
+    const ee = easyEstimate(), ind = ee ? riegel({km:5, sec:ee.sec5}, g.km) : null;
+    return {best, date, logId, ok, pct: ind ? Math.min(100, g.sec/ind*100) : best ? Math.min(100, g.sec/best*100) : 0,
+      text: (ind ? `Stima indicativa: <b>~${fmtTime(ind)}</b> <span class="pill warn">poco affidabile</span><br><span class="small">ricavata dal passo e dalla FC delle ultime ${ee.n} corse facili; il test la sostituirà</span>`
+        : `Stima: <b>serve un test</b> (servono almeno 3 corse facili da 5 km in 5 settimane per una stima indicativa)`)
+        + `${nt?`<br><span class="small">Prossimo test: ${esc(nt.title)}, ${dayLabel(nt.date)}</span>`:""}${rec?"<br>"+rec:""}`};
   }
   if(g.type==="distanza"){
     const top = [...S.log].sort((a,b)=>(b.km||0)-(a.km||0))[0], best = top?.km || 0;
@@ -1493,7 +1519,8 @@ function perfChartsHtml(){
     explain:"Più in alto = più veloce. Ogni punto è un test, una gara o una prestazione che hai inserito, convertita sulla mezza (formula di Riegel)."});
   else if(src.length === 1){ const e = riegel(src[0],21.0975);
     h += `<div class="card"><b>Stima mezza maratona</b><div class="count" style="margin:6px 0">~${fmtTime(e)}</div><div class="small muted">Da ${esc(src[0].label)} · obiettivo 1:45:00 (${e<=6300?"ci sei":`mancano ~${Math.round((e-6300)/21.0975)}″/km`}). Con il test 10 km di fine gennaio vedrai anche la tendenza.</div></div>`; }
-  else h += `<div class="card"><b>Stima mezza maratona</b><div class="small muted" style="margin-top:4px">Compare dopo il test 5 km del 13 dicembre (o se inserisci una gara recente nel Coach → «Prestazioni di riferimento»). Le corse facili non bastano per stimarla.</div></div>`;
+  else { const ee = easyEstimate(), e = ee ? riegel({km:5, sec:ee.sec5},21.0975) : null;
+    h += `<div class="card"><b>Stima mezza maratona</b>${e?`<div class="count" style="margin:6px 0">~${fmtTime(e)} <span class="pill warn" style="font-size:12px;vertical-align:middle">indicativa</span></div>`:""}<div class="small muted" style="margin-top:4px">${e?`Ricavata dal passo e dalla FC delle ultime ${ee.n} corse facili: può sbagliare anche di 3–5 minuti. `:""}La stima vera arriva con il test 5 km del 13 dicembre (o se inserisci una gara recente nel Coach → «Prestazioni di riferimento»).</div></div>`; }
   // 6) Km per settimana
   return h + chartKmWeeks();
 }
@@ -2212,7 +2239,7 @@ $("#progDlg").addEventListener("close", () => {
 });
 
 /* ============ EVENTI ============ */
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); scrollTo(0,0); });
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); if(tab==="programma") goToNext(); else scrollTo(0,0); });
 $("#fab").onclick = () => openLog(null, null);
 $("#view").addEventListener("click", e => {
   const t = e.target.closest("[data-do],[data-editlog],[data-editprog],[data-addprog],[data-day],[data-cal],[data-newev],[data-editev],[data-week],[data-backup],[data-goto],[data-run],[data-goal],[data-newgoal],[data-newgoal-go],[data-aihist],[data-aihistall],[data-addref],[data-delref]"); if(!t) return;
@@ -2237,7 +2264,7 @@ $("#view").addEventListener("click", e => {
   else if(t.dataset.addprog) openProg(null, t.dataset.addprog);
 });
 
-load(); render();
+load(); render(); if(tab==="programma") goToNext();
 // Arrivo da «Condividi» di un'altra app: importo il file e propongo la seduta giusta
 (async () => {
   if(!location.search.includes("shared=1")) return;
