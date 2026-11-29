@@ -183,6 +183,8 @@
   /* grafici */
   .chart svg{display:block;width:100%;height:auto;overflow:visible}
   .chart .cap{font-size:13px;color:var(--muted);min-height:18px;margin-top:4px}
+  .chart .tipbox{background:color-mix(in srgb, var(--accent) 9%, var(--card));border:1px solid color-mix(in srgb, var(--accent) 30%, var(--line));border-radius:10px;padding:8px 10px;color:var(--ink);font-size:14px;line-height:1.45}
+  .chart .tipbox b{display:block;font-size:15px;margin-bottom:2px}
   .chart text{fill:var(--muted);font-size:10px;font-family:inherit}
   .chart .grid{stroke:var(--line);stroke-width:1}
   .lg{display:flex;gap:12px;font-size:12px;color:var(--muted);margin:2px 0 6px}
@@ -781,9 +783,23 @@ function chartsHtml(){
   if(!S.log.length) return "";
   return `<h2>Grafici</h2>` + chartVolume() + chartPace() + chartPain();
 }
-document.addEventListener("click", e => {   // tocca un elemento del grafico → mostra il valore sotto
+document.addEventListener("click", e => {   // tocca un elemento del grafico → linea verticale + riquadro con i dettagli
   const el = e.target.closest("[data-tip]"); if(!el) return;
-  const cap = el.closest(".chart")?.querySelector(".cap"); if(cap) cap.textContent = el.dataset.tip;
+  const chart = el.closest(".chart"), svg = el.closest("svg"), cap = chart?.querySelector(".cap");
+  if(svg){
+    svg.querySelectorAll(".sel").forEach(x => x.remove());
+    const bb = el.getBBox(), vb = svg.viewBox.baseVal, cx = bb.x + bb.width/2, NS = "http://www.w3.org/2000/svg";
+    const ln = document.createElementNS(NS, "line");
+    Object.entries({class:"sel", "pointer-events":"none", x1:cx, x2:cx, y1:CH.t, y2:vb.height-20, stroke:"var(--ink)", "stroke-width":1.5, "stroke-dasharray":"3 3", opacity:.7}).forEach(([k,v])=>ln.setAttribute(k,v));
+    svg.insertBefore(ln, svg.firstChild.nextSibling);
+    if(el.tagName==="circle"){
+      const dot = el.previousElementSibling, c = document.createElementNS(NS, "circle");
+      Object.entries({class:"sel", cx:el.getAttribute("cx"), cy:el.getAttribute("cy"), r:7, fill:(dot?.getAttribute("fill")==="var(--card)" ? dot.getAttribute("stroke") : dot?.getAttribute("fill"))||"var(--accent)", stroke:"var(--card)", "stroke-width":3, "pointer-events":"none"}).forEach(([k,v])=>c.setAttribute(k,v));
+      svg.appendChild(c);
+    }
+  }
+  if(cap){ const parts = el.dataset.tip.split(" · ");
+    cap.innerHTML = `<div class="tipbox"><b>${esc(parts[0])}</b>${parts.slice(1).map(esc).join("<br>")}</div>`; }
 });
 
 function renderLog(){
@@ -855,7 +871,7 @@ function renderOther(){
   <h2>Ripristino</h2>
   <div class="card"><div class="note">Ricarica il programma per la mezza (16 nov → 4 apr) e le date di test. Il diario delle corse non viene toccato.</div>
     <div class="actions"><button class="btn danger" id="resetProg">Ripristina programma iniziale</button></div></div>
-  <p class="small muted" style="text-align:center">Corsa · versione 25</p>`;
+  <p class="small muted" style="text-align:center">Corsa · versione 26</p>`;
   bindAiSettings();
   $("#exportJson").onclick = exportJson;
   $("#importJson").onclick = () => $("#importFile").click();
@@ -1442,7 +1458,7 @@ function renderCalendar(){
     }).join("");
     html += `<button class="btn" data-newev="${t}" style="width:100%">+ Aggiungi gara o test</button>`;
   }
-  html += perfChartsHtml();
+  html += planChartsHtml() + perfChartsHtml();
   $("#view").innerHTML = html;
 }
 
@@ -1488,6 +1504,53 @@ function chartKmWeeks(){
     g += `<rect x="${l+i*bw}" y="${t}" width="${bw}" height="${ih+b}" fill="transparent" data-tip="Sett. ${weekLabel(d.w)}: ${d.km.toFixed(1).replace(".",",")} km${cur?" (in corso)":""}"/>`; });
   return `<div class="card chart"><b>Km per settimana</b><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Km corsi per settimana">${g}</svg><div class="cap">Tocca una settimana per i dettagli.</div></div>`;
 }
+// Volume di tutto il programma: minuti fatti (pieno) e previsti (contorno), anche nelle settimane future
+function chartPlanVolume(){
+  const ws = [...new Set(S.program.map(p=>p.start))].sort(); if(ws.length < 2) return "";
+  const now = mondayOf(today());
+  const data = ws.map(w => { const ss = sessionsOfWeek(w);
+    return {w, bl: blockOf(w), plan: ss.filter(p=>!p.optional).reduce((a,p)=>a+plannedMin(p),0), opt: ss.filter(p=>p.optional).reduce((a,p)=>a+plannedMin(p),0),
+      done: S.log.filter(l=>l.date>=w && l.date<=addDays(w,6)).reduce((a,l)=>a+totalSec(l)/60,0)}; });
+  const max = niceMax(Math.max(60, ...data.map(d=>Math.max(d.plan+d.opt, d.done))));
+  const {w,l,r,t} = CH, h = 170, b = 28, iw = w-l-r, ih = h-t-b, bw = iw/data.length, y = v => t+ih-(v/max)*ih;
+  let g = [0,max/2,max].map(v=>`<line class="grid" x1="${l}" x2="${w-r}" y1="${y(v)}" y2="${y(v)}"/><text x="${l-4}" y="${y(v)+3}" text-anchor="end">${v}</text>`).join("");
+  data.forEach((d,i) => { const x = l+i*bw+1.5, bwi = Math.max(3, bw-3), cur = d.w===now;
+    if(d.opt) g += `<rect x="${x}" y="${y(d.plan+d.opt)}" width="${bwi}" height="${y(d.plan)-y(d.plan+d.opt)}" rx="3" fill="none" stroke="var(--muted)" stroke-dasharray="1.5 2" opacity=".6"/>`;
+    if(d.plan) g += `<rect x="${x}" y="${y(d.plan)}" width="${bwi}" height="${t+ih-y(d.plan)}" rx="3" fill="none" stroke="var(--muted)" stroke-dasharray="3 2" stroke-width="1.2"/>`;
+    if(d.done) g += `<rect x="${x+1.5}" y="${y(d.done)}" width="${Math.max(1,bwi-3)}" height="${t+ih-y(d.done)}" rx="3" fill="var(--accent)"/>`;
+    if(d.bl) g += `<rect x="${l+i*bw}" y="${t+ih+3}" width="${bw}" height="4" fill="${d.bl.color}"/>`;
+    if(cur) g += `<text x="${x+bwi/2}" y="${h-6}" text-anchor="middle" style="font-weight:700;fill:var(--ink)">ora</text>`;
+    else if(i%4===0 && Math.abs(i - data.findIndex(z=>z.w===now)) > 1) g += `<text x="${x+bwi/2}" y="${h-6}" text-anchor="middle">${parseD(d.w).getDate()}/${parseD(d.w).getMonth()+1}</text>`;
+    g += `<rect x="${l+i*bw}" y="${t}" width="${bw}" height="${ih+b}" fill="transparent" data-tip="Settimana ${weekLabel(d.w)}${d.bl?" · Blocco: "+d.bl.name:""} · Fatti: ${Math.round(d.done)}′ · Previsti: ${Math.round(d.plan)}′${d.opt?` (+${Math.round(d.opt)}′ facoltativi)`:""}"/>`; });
+  const blocks = [...new Map(data.filter(d=>d.bl).map(d=>[d.bl.id, d.bl])).values()];
+  return `<div class="card chart"><b>Volume del programma (minuti a settimana)</b><div class="lg"><span><i style="background:var(--accent)"></i>fatti</span><span><i style="border:1.2px dashed var(--muted)"></i>previsti</span><span><i style="border:1px dotted var(--muted)"></i>facoltativi</span></div>
+    <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Minuti di corsa per settimana, fatti e previsti, per tutto il programma">${g}</svg>
+    <div class="lg" style="margin-top:2px">${blocks.map(bl=>`<span><i style="background:${bl.color}"></i>${esc(bl.name)}</span>`).join("")}</div>
+    <div class="cap">Tocca una settimana per i dettagli.</div><div class="small muted" style="margin-top:2px">Le settimane più basse sono di scarico o di test: servono ad assorbire il lavoro.</div></div>`;
+}
+// Il lungo settimana per settimana: previsto (tratteggiato) e fatto (pieno)
+function chartLongRuns(){
+  const ws = [...new Set(S.program.map(p=>p.start))].sort(), now = mondayOf(today());
+  const pts = ws.map(w => { const p = sessionsOfWeek(w).find(p=>/lungo/i.test(p.session)); if(!p) return null; const lg = logFor(p.id);
+    return {w, p, plan: plannedMin(p), done: lg ? totalSec(lg)/60 : null, km: lg ? +lg.km : null}; }).filter(x => x && x.plan);
+  if(pts.length < 2) return "";
+  const max = niceMax(Math.max(60, ...pts.map(x=>Math.max(x.plan, x.done||0)))), {w,l,r,t} = CH, h = 160, b = 22, iw = w-l-r-12, ih = h-t-b;
+  const X = i => l + 6 + i/(pts.length-1)*iw, Y = v => t+ih-(v/max)*ih;
+  let g = [0,max/2,max].map(v=>`<line class="grid" x1="${l}" x2="${w-r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${l-4}" y="${Y(v)+3}" text-anchor="end">${v}</text>`).join("");
+  const ni = pts.findIndex(x => x.w >= now);
+  if(ni > 0) g += `<rect x="${X(ni)-6}" y="${t}" width="${w-r-X(ni)+6}" height="${ih}" fill="var(--muted)" opacity=".07"/><text x="${w-r-4}" y="${t+10}" text-anchor="end" style="fill:var(--muted)">futuro →</text>`;
+  g += `<polyline points="${pts.map((x,i)=>`${X(i)},${Y(x.plan)}`).join(" ")}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  const dn = pts.map((x,i)=>x.done!=null?`${X(i)},${Y(x.done)}`:null).filter(Boolean);
+  if(dn.length > 1) g += `<polyline points="${dn.join(" ")}" fill="none" stroke="${COL.alt}" stroke-width="2"/>`;
+  pts.forEach((x,i) => {
+    g += `<circle cx="${X(i)}" cy="${Y(x.plan)}" r="3" fill="var(--card)" stroke="var(--muted)" stroke-width="1.5"/>`;
+    if(x.done!=null) g += `<circle cx="${X(i)}" cy="${Y(x.done)}" r="4" fill="${COL.alt}" stroke="var(--card)" stroke-width="2"/>`;
+    const hy = x.done!=null ? Y(x.done) : Y(x.plan);
+    g += `<circle cx="${X(i)}" cy="${hy}" r="13" fill="transparent" data-tip="Lungo · settimana ${weekLabel(x.w)} · Previsto: ${x.p.duration} (${x.p.plan})${x.done!=null?` · Fatto: ${fmtDur(x.done*60)}${x.km?` · ${String(x.km).replace(".",",")} km`:""}`:""}"/>`; });
+  g += `<text x="${X(0)}" y="${h-6}">${dayLabel(pts[0].w)}</text><text x="${w-r}" y="${h-6}" text-anchor="end">${dayLabel(pts[pts.length-1].w)}</text>`;
+  return `<div class="card chart"><b>Il lungo, settimana per settimana (minuti)</b><div class="lg"><span><i style="background:${COL.alt}"></i>fatto</span><span><i style="height:0;border-top:2px dashed var(--muted);border-radius:0"></i>previsto</span></div>
+    <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Durata del lungo prevista e fatta per settimana">${g}</svg><div class="cap">Tocca un punto per i dettagli.</div></div>`;
+}
 function perfChartsHtml(){
   const easy = S.log.filter(l => isEasyLog(l) && (+l.km)>=3 && totalSec(l)).sort((a,b)=>a.date.localeCompare(b.date));
   const withHr = easy.filter(l => +l.hrAvg > 0), dec = (v,n) => v.toFixed(n).replace(".",",");
@@ -1523,6 +1586,10 @@ function perfChartsHtml(){
     h += `<div class="card"><b>Stima mezza maratona</b>${e?`<div class="count" style="margin:6px 0">~${fmtTime(e)} <span class="pill warn" style="font-size:12px;vertical-align:middle">indicativa</span></div>`:""}<div class="small muted" style="margin-top:4px">${e?`Ricavata dal passo e dalla FC delle ultime ${ee.n} corse facili: può sbagliare anche di 3–5 minuti. `:""}La stima vera arriva con il test 5 km del 13 dicembre (o se inserisci una gara recente nel Coach → «Prestazioni di riferimento»).</div></div>`; }
   // 6) Km per settimana
   return h + chartKmWeeks();
+}
+function planChartsHtml(){
+  const a = chartPlanVolume(), b = chartLongRuns();
+  return a || b ? `<h2>Il programma: fatto e previsto</h2>` + a + b : "";
 }
 
 function openDay(ds){
