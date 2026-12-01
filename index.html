@@ -871,7 +871,7 @@ function renderOther(){
   <h2>Ripristino</h2>
   <div class="card"><div class="note">Ricarica il programma per la mezza (16 nov → 4 apr) e le date di test. Il diario delle corse non viene toccato.</div>
     <div class="actions"><button class="btn danger" id="resetProg">Ripristina programma iniziale</button></div></div>
-  <p class="small muted" style="text-align:center">Corsa · versione 26</p>`;
+  <p class="small muted" style="text-align:center">Corsa · versione 27</p>`;
   bindAiSettings();
   $("#exportJson").onclick = exportJson;
   $("#importJson").onclick = () => $("#importFile").click();
@@ -916,6 +916,33 @@ function driftCalc(tr){
   const e1 = eff(idx.slice(0,half)), e2 = eff(idx.slice(half));
   return {e1, e2, drift:(e1.e-e2.e)/e1.e*100};
 }
+// Ripetute e allunghi dalla traccia GPS: tratti nettamente più veloci del resto della corsa
+function detectIntervals(l){
+  const tr = l.track; if(!tr || tr.t.length < 60) return null;
+  const pc = smoothPace(tr), v = pc.map(p => p ? 1000/p : 0), vs = v.filter(x=>x>0).sort((a,b)=>a-b);
+  if(vs.length < 50) return null;
+  const q = f => vs[Math.floor(f*(vs.length-1))], slow = q(0.35), fast = q(0.99);   // 99° percentile: vede anche pochi allunghi
+  if(fast < slow*1.12) return null;                       // nessun tratto davvero più veloce
+  const thr = slow + (fast-slow)*0.5, segs = []; let cur = null;
+  for(let i=0;i<v.length;i++){
+    if(v[i] >= thr){ if(!cur) cur = {a:i, b:i}; else cur.b = i; }
+    else if(cur && tr.t[i]-tr.t[cur.b] > 10){ segs.push(cur); cur = null; }
+  }
+  if(cur) segs.push(cur);
+  const at = t => { let k = 0; while(k < tr.t.length-1 && tr.t[k] < t) k++; return k; };
+  const hrAt = (a,b) => { if(!tr.hr) return {}; const h = tr.hr.slice(a, b+1).filter(Boolean), h2 = tr.hr.slice(a, Math.min(tr.hr.length, at(tr.t[b]+20))+1).filter(Boolean);
+    return h.length ? {hr: Math.round(h.reduce((x,y)=>x+y,0)/h.length), hrMax: Math.max(...h2)} : {}; };
+  // la finestra di 12″ «ritarda» di ~6″: riallineo inizio e fine
+  const out = segs.map(sg => { const ia = at(tr.t[sg.a]-6), ib = Math.max(ia+1, at(tr.t[sg.b]-3));
+    const dur = tr.t[ib]-tr.t[ia], dist = tr.d[ib]-tr.d[ia]; return {ia, ib, t0: tr.t[ia], dur, dist, pace: dist>0 ? dur/dist*1000 : null, ...hrAt(ia, ib)}; })
+    .filter(x => x.dur >= 8 && x.dist > 25 && x.pace && 1000/x.pace >= slow*1.12);
+  const reps = out.filter(x => x.dur >= 40), strides = out.filter(x => x.dur < 40);
+  const recs = reps.slice(1).map((r,i) => { const a = reps[i].ib, b = r.ia, dur = tr.t[b]-tr.t[a], dist = tr.d[b]-tr.d[a]; return {dur, pace: dist>0 ? dur/dist*1000 : null}; });
+  if(reps.length < 2 && strides.length < 2) return null;
+  const avg = arr => arr.length ? arr.reduce((a,x)=>a+x.dist,0) ? arr.reduce((a,x)=>a+x.dur,0)/arr.reduce((a,x)=>a+x.dist,0)*1000 : null : null;
+  return {reps: reps.length >= 2 ? reps : [], strides: reps.length >= 2 ? strides : strides.concat(reps), recs: reps.length >= 2 ? recs : [], repPace: avg(reps), stridePace: avg(strides)};
+}
+const fmtMS = s => `${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")}`;
 function runMetrics(l){
   const m = {}, sp = (l.splits||[]).filter(s=>!s.part);
   if(sp.length >= 2){
@@ -936,6 +963,15 @@ function runMetrics(l){
     }
     const zmax = Math.max(...tr.hr.filter(Boolean)); m.fc_picco_percento_max = `${Math.round(zmax/S.settings.hrMax*100)}% della FC max impostata`;
   }
+  const iv = detectIntervals(l);
+  if(iv?.reps.length){
+    const p = S.program.find(x=>x.id===l.programId), pl = p?.plan.match(/\d+\s*×\s*\d+(?:[.,]\d+)?\s*(?:′|″|km|m\b)/);
+    m.ripetute_rilevate = {nota:"Calcolate dalla traccia GPS: usale per giudicare il passo delle ripetute (i parziali per km e il passo medio mescolano ripetute e recuperi).",
+      previste: pl ? pl[0] : null, trovate: iv.reps.length, passo_medio_ripetute: fmtPace(iv.repPace)+"/km",
+      dettaglio: iv.reps.map((r,i)=>`${i+1}) ${fmtMS(r.dur)} · ${Math.round(r.dist)} m · ${fmtPace(r.pace)}/km${r.hr?` · FC media ${r.hr}, max ${r.hrMax}`:""}`),
+      recuperi: iv.recs.map((r,i)=>`${i+1}) ${fmtMS(r.dur)}${r.pace?` a ${r.pace>=900?"camminata/fermo":fmtPace(r.pace)+"/km"}`:""}`)};
+  }
+  if(iv?.strides.length) m.allunghi_rilevati = `${iv.strides.length} allunghi: ${iv.strides.map(s=>`${Math.round(s.dur)}″ a ${fmtPace(s.pace)}`).join(", ")}`;
   if(l.hrAvg && l.km && totalSec(l)) m.battiti_per_km = Math.round(l.hrAvg * totalSec(l)/60 / l.km);
   return m;
 }
@@ -981,6 +1017,7 @@ Regole:
 - Il programma è già progressivo e pensato per la data della gara: seguilo. Proponi di rallentare la progressione solo con segnali concreti: dolore 3/10 o più, sforzo 7+ in una corsa facile, stanchezza riferita nel bilancio settimanale, oppure più segnali deboli insieme. Un singolo dato «da monitorare» non basta per frenare.
 - Frequenza cardiaca: le zone sono STIME (FC max non misurata) e il sensore al polso può sbagliare (es. agganciarsi alla cadenza). Nelle corse facili e nei lunghi contano prima lo sforzo percepito e il test della conversazione. Se la FC sale di qualche battito oltre il limite della Z2 nella seconda metà di un lungo con sforzo basso, è normale (deriva cardiaca, caldo, idratazione): segnalalo con calma, non è un motivo per frenare.
 - Deriva cardiaca: sotto 5% ottima; 5–10% normale per un amatore in un lungo che si allunga; oltre 10% da guardare solo se anche lo sforzo era alto o il passo è calato.
+- Ripetute, fartlek e allunghi: giudica il passo SOLO da "ripetute_rilevate" e "allunghi_rilevati" (calcolati dalla traccia GPS). I parziali per km e il passo medio mescolano ripetute, recuperi, riscaldamento e defaticamento, quindi NON dicono a che passo sono state corse le ripetute. Confronta numero e durata con quanto previsto.
 - Le corse facili devono essere davvero facili: se sono state corse chiaramente troppo forte (sforzo alto, FC stabilmente in Z3 dall'inizio), dillo.
 - Non stimare le prestazioni di gara dalle corse facili: usa solo "stime_gara" (da test e gare).
 - Non aumentare il carico più del 10% a settimana rispetto a quanto previsto dal programma.
@@ -2239,6 +2276,13 @@ function openRun(id){
     const hz = zones().map(z=>({n:`${z.n} ${z.name}`, lo:z.lo, hi:z.hi+1, c:z.c})); hz[0].lo = 0; hz[4].hi = 260;
     h += zonesCard("Tempo nelle zone cardiache <span class='small muted'>(dall'app Huawei)</span>", hz, l.hrZonesMin.map(m=>m*60), b => b.lo===0 ? `< ${b.hi}` : b.hi>=260 ? `> ${b.lo}` : `${b.lo}–${b.hi-1}`);
   }
+  const iv = tr ? detectIntervals(l) : null;
+  if(iv?.reps.length){
+    h += `<div class="card"><b>Ripetute rilevate (${iv.reps.length})</b><div class="small muted">Media ripetute <b>${fmtPace(iv.repPace)}/km</b> · dalla traccia GPS, più precise dei parziali per km</div>
+      <table class="small" style="width:100%;margin-top:6px;border-collapse:collapse"><tr class="muted"><td>#</td><td>Durata</td><td>Metri</td><td>Passo</td><td>FC</td><td>Recupero</td></tr>
+      ${iv.reps.map((r,i)=>`<tr style="border-top:1px solid var(--line)"><td>${i+1}</td><td>${fmtMS(r.dur)}</td><td>${Math.round(r.dist)}</td><td><b>${fmtPace(r.pace)}</b></td><td>${r.hr?`${r.hr}/${r.hrMax}`:"–"}</td><td class="muted">${iv.recs[i]?fmtMS(iv.recs[i].dur):""}</td></tr>`).join("")}</table></div>`;
+  }
+  if(iv?.strides.length) h += `<div class="card"><b>Allunghi rilevati (${iv.strides.length})</b><div class="small" style="margin-top:4px">${iv.strides.map(s=>`${Math.round(s.dur)}″ a <b>${fmtPace(s.pace)}</b>`).join(" · ")}</div></div>`;
   if(l.splits?.length){
     const full = l.splits.filter(s=>!s.part), best = Math.min(...full.map(s=>s.sec)), worst = Math.max(...full.map(s=>s.sec));
     h += `<div class="card"><b>Parziali per km</b><div style="margin-top:8px">${l.splits.map(s => {
