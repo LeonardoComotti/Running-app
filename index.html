@@ -183,6 +183,7 @@
   /* grafici */
   .chart svg{display:block;width:100%;height:auto;overflow:visible}
   .chart .cap{font-size:13px;color:var(--muted);min-height:18px;margin-top:4px}
+  .impbox{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
   .chart .tipbox{background:color-mix(in srgb, var(--accent) 9%, var(--card));border:1px solid color-mix(in srgb, var(--accent) 30%, var(--line));border-radius:10px;padding:8px 10px;color:var(--ink);font-size:14px;line-height:1.45}
   .chart .tipbox b{display:block;font-size:15px;margin-bottom:2px}
   .chart text{fill:var(--muted);font-size:10px;font-family:inherit}
@@ -218,10 +219,16 @@
 <dialog id="logDlg"><form method="dialog" id="logForm">
   <h3 id="logTitle">Registra corsa</h3>
   <div id="logPlan" class="note"></div>
-  <button type="button" class="btn" id="importRun" style="width:100%">📂 Compila da file dell'orologio (.tcx / .gpx)</button>
-  <div class="row" style="margin-top:6px;gap:6px"><input id="stravaLink" placeholder="🔗 link della corsa su Strava" style="flex:1"><button type="button" class="btn" id="stravaPaste" title="Incolla">📋</button><button type="button" class="btn" id="stravaGo">Scarica FC</button></div>
-  <div id="importMsg" class="small" style="margin-top:4px;color:var(--accent)"></div>
+  <div class="impbox"><b>⌚ Orologio</b> <span class="small muted">passo, distanza, tracciato</span>
+    <button type="button" class="btn" id="importRun" style="width:100%;margin-top:6px">📂 File dell'orologio (.tcx / .gpx)</button>
+    <div class="row" style="margin-top:6px;gap:6px"><input id="stravaLink" placeholder="🔗 link Strava della corsa" style="flex:1"><button type="button" class="btn" id="stravaPaste" title="Incolla">📋</button><button type="button" class="btn" id="stravaGo">Scarica</button></div>
+    <div id="importMsg" class="small" style="margin-top:4px;color:var(--accent)"></div></div>
+  <div class="impbox"><b>❤️ Fascia cardio</b> <span class="small muted">facoltativa · solo la FC</span>
+    <button type="button" class="btn" id="importStrap" style="width:100%;margin-top:6px">📂 File della fascia (.tcx / .gpx)</button>
+    <div class="row" style="margin-top:6px;gap:6px"><input id="strapLink" placeholder="🔗 link Strava della registrazione con la fascia" style="flex:1"><button type="button" class="btn" id="strapPaste" title="Incolla">📋</button><button type="button" class="btn" id="strapGo">Scarica</button></div>
+    <div id="strapMsg" class="small" style="margin-top:4px;color:var(--accent)"></div></div>
   <input type="file" id="runFile" accept=".tcx,.gpx,application/gpx+xml,application/vnd.garmin.tcx+xml,application/xml,text/xml" hidden>
+  <input type="file" id="strapFile" accept=".tcx,.gpx,application/gpx+xml,application/vnd.garmin.tcx+xml,application/xml,text/xml" hidden>
   <div class="grid2">
     <div><label>Data</label><input type="date" name="date" required></div>
     <div><label>Tipo seduta</label><input name="type" list="types" placeholder="es. Facile"></div>
@@ -882,7 +889,7 @@ function renderOther(){
   <h2>Ripristino</h2>
   <div class="card"><div class="note">Ricarica il programma per la mezza (16 nov → 4 apr) e le date di test. Il diario delle corse non viene toccato.</div>
     <div class="actions"><button class="btn danger" id="resetProg">Ripristina programma iniziale</button></div></div>
-  <p class="small muted" style="text-align:center">Corsa · versione 28</p>`;
+  <p class="small muted" style="text-align:center">Corsa · versione 29</p>`;
   bindAiSettings();
   $("#exportJson").onclick = exportJson;
   $("#importJson").onclick = () => $("#importFile").click();
@@ -2131,7 +2138,7 @@ function applyImport(r){
       });
       return;
     }
-    if(ex){ const keep = r; openLog(ex); pendingImport = keep; applyImport(keep);
+    if(ex){ const keep = r, ps = pendingStrap; openLog(ex); pendingStrap = ps; pendingImport = keep; applyImport(keep);
       $("#importMsg").textContent += (ex.track ? " Aggiornata la corsa che avevi già importato quel giorno (sforzo e dolori restano)." : " Completata la corsa che avevi già registrato quel giorno."); return; }
   }
   if(r.date){ logF.date.value = r.date; fillSessionSelect(); }
@@ -2140,6 +2147,7 @@ function applyImport(r){
   if(r.hrAvg) logF.hrAvg.value = r.hrAvg;
   if(r.hrMax) logF.hrMax.value = r.hrMax;
   updPace();
+  if(pendingStrap && !r._strapOnly) setTimeout(applyStrapToForm, 0);
   $("#importMsg").textContent = `✓ Importati: ${r.km??"–"} km${r.splits?.length?`, ${r.splits.length} parziali`:""}${r.track?", grafici":""}.${r.noHrTrack?" ⚠ Nel file non c'è la frequenza cardiaca minuto per minuto.":""} Aggiungi sforzo e dolori e salva.`;
 }
 $("#importRun").onclick = () => $("#runFile").click();
@@ -2154,20 +2162,43 @@ function openInChrome(url){
   } else window.open(url, "_blank");
 }
 function stravaId(txt){ const m = String(txt||"").match(/activities\/(\d{6,})/) || String(txt||"").trim().match(/^(\d{6,})$/); return m ? m[1] : null; }
-$("#stravaPaste").onclick = async () => {
-  try{ const t = await navigator.clipboard.readText(); if(t) $("#stravaLink").value = t.trim(); }
-  catch(_){ $("#importMsg").textContent = "Non riesco a leggere gli appunti: tieni premuto nella casella e scegli «Incolla»."; }
-};
-$("#stravaGo").onclick = () => {
-  const v = $("#stravaLink").value.trim(), id = stravaId(v);
-  if(id){ openInChrome(`https://www.strava.com/activities/${id}/export_tcx`);
-    $("#importMsg").textContent = "⬇ Download avviato in Chrome. Torna qui, tocca «📂 Compila da file» e scegli il .tcx in Download."; return; }
-  if(/strava\.app\.link|strava\.com/.test(v)){
-    let u = v.match(/https?:\/\/\S+/)?.[0] || v; if(!/^https?:/.test(u)) u = "https://" + u;
-    $("#importMsg").innerHTML = "Link breve: si apre la corsa in <b>Chrome</b>. Lì tocca <b>⋮ → Condividi → Corsa</b>: torni qui con il link completo, poi tocca di nuovo <b>«Scarica FC»</b>.";
-    setTimeout(() => openInChrome(u), 600); return; }
-  $("#importMsg").textContent = "⚠ Incolla il link della corsa (strava.com/activities/…) o il suo numero.";
-};
+function stravaRow(inp, paste, go, msg, fileLabel){
+  $(paste).onclick = async () => {
+    try{ const t = await navigator.clipboard.readText(); if(t) $(inp).value = t.trim(); }
+    catch(_){ $(msg).textContent = "Non riesco a leggere gli appunti: tieni premuto nella casella e scegli «Incolla»."; }
+  };
+  $(go).onclick = () => {
+    const v = $(inp).value.trim(), id = stravaId(v);
+    if(id){ openInChrome(`https://www.strava.com/activities/${id}/export_tcx`);
+      $(msg).textContent = `⬇ Download avviato in Chrome. Torna qui, tocca «${fileLabel}» e scegli il .tcx in Download.`; return; }
+    if(/strava\.app\.link|strava\.com/.test(v)){
+      let u = v.match(/https?:\/\/\S+/)?.[0] || v; if(!/^https?:/.test(u)) u = "https://" + u;
+      $(msg).innerHTML = "Link breve: si apre la corsa in <b>Chrome</b>. Lì tocca <b>⋮ → Condividi → Corsa</b>: torni qui con il link completo, poi tocca di nuovo <b>«Scarica»</b>.";
+      setTimeout(() => openInChrome(u), 600); return; }
+    $(msg).textContent = "⚠ Incolla il link della corsa (strava.com/activities/…) o il suo numero.";
+  };
+}
+stravaRow("#stravaLink", "#stravaPaste", "#stravaGo", "#importMsg", "📂 File dell'orologio");
+stravaRow("#strapLink", "#strapPaste", "#strapGo", "#strapMsg", "📂 File della fascia");
+// ---- Fascia nel modulo: la FC viene unita al tracciato dell'orologio (anche di una corsa già salvata)
+let pendingStrap = null;
+$("#importStrap").onclick = () => $("#strapFile").click();
+function applyStrapToForm(){
+  if(!pendingStrap) return;
+  const old = S.log.find(l => l.id===logF.id.value), base = pendingImport?.track && !pendingImport._strapOnly ? pendingImport.track : old?.track;
+  if(!base){   // non c'è ancora l'orologio: uso la fascia per tutto, finché non arriva il file dell'orologio
+    const keep = pendingStrap; applyImport({...keep, hrSrc:"fascia", _merged:true, _strapOnly:true}); pendingStrap = keep;
+    $("#importMsg").textContent = "";
+    $("#strapMsg").textContent = `✓ Fascia caricata (FC media ${keep.hrAvg ?? "–"}). Se carichi anche il file dell'orologio, passo e distanza verranno da lì.`; return;
+  }
+  const m = mergeHr(base, pendingStrap.track);
+  if(!m){ $("#strapMsg").textContent = "⚠ I due file non coincidono nel tempo: controlla che siano la stessa corsa."; return; }
+  if(!pendingImport || pendingImport._strapOnly) pendingImport = {track: base, splits: old?.splits ? structuredClone(old.splits) : null, gain: old?.gain ?? null};
+  pendingImport.track = m; pendingImport.hrSrc = "fascia"; recalcHr(pendingImport);
+  logF.hrAvg.value = pendingImport.hrAvg ?? ""; logF.hrMax.value = pendingImport.hrMax ?? "";
+  $("#strapMsg").textContent = `✓ FC della fascia unita alla registrazione dell'orologio: media ${pendingImport.hrAvg}, max ${pendingImport.hrMax}. Salva per confermare.`;
+  pendingStrap = null;
+}
 let hrTarget = null;
 document.addEventListener("click", e => { const b = e.target.closest("[data-addhr]"); if(!b) return; hrTarget = b.dataset.addhr; $("#hrFile").click(); });
 $("#hrFile").onchange = async e => {
@@ -2176,6 +2207,12 @@ $("#hrFile").onchange = async e => {
   if(!r.track?.hr) return toast("In questo file non c'è la frequenza cardiaca");
   const m = mergeHr(l.track, r.track); if(!m) return toast("I due file non coincidono nel tempo: controlla che siano la stessa corsa");
   l.track = m; l.hrSrc = "fascia"; recalcHr(l); delete l.hrZonesMin; save(); render(); openRun(l.id); toast("FC della fascia aggiunta");
+};
+$("#strapFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+  let r; try{ r = parseRunFile(await f.text()); }catch(err){ $("#strapMsg").textContent = "⚠ " + (err.message || "Non riesco a leggere il file"); return; }
+  if(!r.track?.hr){ $("#strapMsg").textContent = "⚠ In questo file non c'è la frequenza cardiaca."; return; }
+  pendingStrap = r; applyStrapToForm();
 };
 $("#runFile").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if(!f) return;
@@ -2201,7 +2238,7 @@ function guessSession(date){   // prima seduta non ancora fatta di quella settim
 }
 
 function openLog(entry, prog, imported){
-  logF.reset(); $("#importMsg").textContent = ""; $("#stravaLink").value = ""; pendingImport = null; const e = entry || {};
+  logF.reset(); $("#importMsg").textContent = ""; $("#stravaLink").value = ""; $("#strapMsg").textContent = ""; $("#strapLink").value = ""; pendingImport = null; pendingStrap = null; const e = entry || {};
   logF.id.value = e.id || "";
   logF.date.value = e.date || (imported&&imported.date) || today();
   const pid = entry ? (e.programId||"") : prog ? prog.id : imported ? guessSession(logF.date.value) : "";
@@ -2463,8 +2500,8 @@ load(); render(); if(tab==="programma") goToNext();
       const txt = await resT.text(); await c.delete("shared-text");
       tab = "programma"; render(); openLog(null, null);
       $("#stravaLink").value = (txt.match(/https?:\/\/\S+/)||[txt])[0];
-      $("#importMsg").innerHTML = stravaId(txt) ? "✓ Link completo ricevuto. Tocca <b>«Scarica FC»</b>, poi <b>«📂 Compila da file»</b> e scegli il .tcx in Download."
-        : "Link breve ricevuto. Tocca <b>«Scarica FC»</b>: si apre la corsa in Chrome, da lì <b>⋮ → Condividi → Corsa</b>.";
+      $("#importMsg").innerHTML = stravaId(txt) ? "✓ Link completo ricevuto. Tocca <b>«Scarica»</b>, poi <b>«📂 File dell'orologio»</b> (o della fascia) e scegli il .tcx in Download."
+        : "Link breve ricevuto. Tocca <b>«Scarica»</b>: si apre la corsa in Chrome, da lì <b>⋮ → Condividi → Corsa</b>.";
       return;
     }
     if(!res) return toast("Non ho ricevuto nessun file");
