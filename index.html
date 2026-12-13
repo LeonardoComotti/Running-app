@@ -889,7 +889,7 @@ function renderOther(){
   <h2>Ripristino</h2>
   <div class="card"><div class="note">Ricarica il programma per la mezza (16 nov → 4 apr) e le date di test. Il diario delle corse non viene toccato.</div>
     <div class="actions"><button class="btn danger" id="resetProg">Ripristina programma iniziale</button></div></div>
-  <p class="small muted" style="text-align:center">Corsa · versione 29</p>`;
+  <p class="small muted" style="text-align:center">Corsa · versione 30</p>`;
   bindAiSettings();
   $("#exportJson").onclick = exportJson;
   $("#importJson").onclick = () => $("#importFile").click();
@@ -920,6 +920,7 @@ function runSummary(l){
   const o = {data:l.date, seduta_prevista: p ? `${p.session}: ${p.plan} (durata ${p.duration}, passo ${p.pace}, FC ${p.hr})` : "corsa libera",
     tipo:l.type||null, km:l.km, durata: sec?fmtDur(sec):null, passo_medio: l.km&&sec?pace(sec,l.km):null,
     fc_media:l.hrAvg||null, fc_max:l.hrMax||null,
+    confronto_polso_fascia: l.track?.hrFix?.wrist ? `nello stesso tratto il polso segnava in media ${l.track.hrFix.wrist}, la fascia ${l.track.hrFix.strap} (${l.track.hrFix.wrist-l.track.hrFix.strap>=0?"+":""}${l.track.hrFix.wrist-l.track.hrFix.strap} bpm al polso)${l.track.hrFix.fixedSec>=30?`; per ${fmtMS(l.track.hrFix.fixedSec)} la fascia non dava segnale (di solito all'inizio, elettrodi asciutti) e lì è usata la FC del polso`:""}` : undefined,
     fonte_fc: l.hrSrc==="fascia" ? "fascia cardio toracica (affidabile)" : l.hrAvg ? "sensore ottico al polso (può sbagliare, es. agganciarsi alla cadenza)" : null, sforzo_1_10:l.rpe??null, dislivello_m:l.gain??null,
     dolori: (l.pains||[]).length ? painsText(l) : "nessuno", note:l.notes||null};
   return o;
@@ -954,7 +955,7 @@ function detectIntervals(l){
   // la finestra di 12″ «ritarda» di ~6″: riallineo inizio e fine
   const out = segs.map(sg => { const ia = at(tr.t[sg.a]-6), ib = Math.max(ia+1, at(tr.t[sg.b]-3));
     const dur = tr.t[ib]-tr.t[ia], dist = tr.d[ib]-tr.d[ia]; return {ia, ib, t0: tr.t[ia], dur, dist, pace: dist>0 ? dur/dist*1000 : null, ...hrAt(ia, ib)}; })
-    .filter(x => x.dur >= 8 && x.dist > 25 && x.pace && 1000/x.pace >= slow*1.12);
+    .filter(x => x.dur >= 14 && x.dist > 40 && x.pace && 1000/x.pace >= slow*1.15);
   const reps = out.filter(x => x.dur >= 40), strides = out.filter(x => x.dur < 40);
   const recs = reps.slice(1).map((r,i) => { const a = reps[i].ib, b = r.ia, dur = tr.t[b]-tr.t[a], dist = tr.d[b]-tr.d[a]; return {dur, pace: dist>0 ? dur/dist*1000 : null}; });
   if(reps.length < 2 && strides.length < 2) return null;
@@ -1027,7 +1028,9 @@ function aiContext(l){
       eventi: S.events.filter(e=>e.date>=t).map(e=>`${e.date} ${e.kind}: ${e.title}`),
       stime_gara: [5,10,21.0975].map(km=>{ const e = bestEstimate(km); return e ? `${distName(km)}: ~${fmtTime(e.sec)} (da ${e.src.label})` : null; }).filter(Boolean).join("; ")
         || (easyEstimate() ? `Nessun test o gara ancora. Stima INDICATIVA e poco affidabile dalle corse facili: mezza ~${fmtTime(riegel({km:5, sec:easyEstimate().sec5},21.0975))}, 10 km ~${fmtTime(riegel({km:5, sec:easyEstimate().sec5},10))}. Usala con cautela.` : "Nessun test o gara ancora: non stimare le prestazioni dalle corse facili."),
-      blocco_attuale: blockOf(t)?.name || null, storia: athleteStory()},
+      blocco_attuale: blockOf(t)?.name || null, storia: athleteStory(),
+      taratura_polso: (() => { const c = S.log.map(l=>l.track?.hrFix).filter(x=>x?.wrist); if(!c.length) return undefined;
+        const d = c.reduce((a,x)=>a+x.wrist-x.strap,0)/c.length; return `Confrontando ${c.length} corse con fascia e orologio insieme, il polso segna in media ${d>=0?"+":""}${d.toFixed(0)} bpm rispetto alla fascia. Nelle corse con solo il polso tienine conto (es. una FC al polso di poco sopra la Z2 può essere Z2 vera).`; })()},
     bilanci_settimanali: weekly, corse_ultime_3_settimane: recent, corsa_da_valutare: runDetailForAI(l), prossime_sedute: upcoming};
 }
 const AI_SYSTEM = `Sei un allenatore di corsa esperto ed equilibrato che segue un atleta amatoriale (obiettivo principale: mezza maratona sotto 1h45 a inizio marzo 2027). Rispondi SEMPRE in italiano, in modo diretto e concreto, senza giri di parole.
@@ -1036,6 +1039,7 @@ Regole:
 - Il programma è già progressivo e pensato per la data della gara: seguilo. Proponi di rallentare la progressione solo con segnali concreti: dolore 3/10 o più, sforzo 7+ in una corsa facile, stanchezza riferita nel bilancio settimanale, oppure più segnali deboli insieme. Un singolo dato «da monitorare» non basta per frenare.
 - Frequenza cardiaca: le zone sono STIME (FC max non misurata) e il sensore al polso può sbagliare (es. agganciarsi alla cadenza): guarda "fonte_fc". Con la fascia cardio la FC è affidabile e conta di più. Nelle corse facili e nei lunghi contano prima lo sforzo percepito e il test della conversazione. Se la FC sale di qualche battito oltre il limite della Z2 nella seconda metà di un lungo con sforzo basso, è normale (deriva cardiaca, caldo, idratazione): segnalalo con calma, non è un motivo per frenare.
 - Deriva cardiaca: sotto 5% ottima; 5–10% normale per un amatore in un lungo che si allunga; oltre 10% da guardare solo se anche lo sforzo era alto o il passo è calato.
+- Se c'è "confronto_polso_fascia" o "taratura_polso", usali: dicono di quanto sbaglia il sensore al polso di questo atleta. Negli allunghi brevi il polso di solito non vede il picco; la fascia sì.
 - Ripetute, fartlek e allunghi: giudica il passo SOLO da "ripetute_rilevate" e "allunghi_rilevati" (calcolati dalla traccia GPS). I parziali per km e il passo medio mescolano ripetute, recuperi, riscaldamento e defaticamento, quindi NON dicono a che passo sono state corse le ripetute. Confronta numero e durata con quanto previsto.
 - Le corse facili devono essere davvero facili: se sono state corse chiaramente troppo forte (sforzo alto, FC stabilmente in Z3 dall'inizio), dillo.
 - Non stimare le prestazioni di gara dalle corse facili: usa solo "stime_gara" (da test e gare).
@@ -2088,12 +2092,44 @@ function hrAtTime(tr, t){          // FC della traccia al secondo t (interpolata
   const near = Math.abs(t-T[lo]) <= Math.abs(T[hi]-t) ? lo : hi;
   return H[near]!=null && Math.abs(T[near]-t) <= 10 ? H[near] : (a ?? b ?? null);
 }
-function mergeHr(base, src){        // copia di «base» con la FC presa da «src», allineate con l'orario di inizio
+// Sfasamento in secondi tra le due registrazioni: dall'orario di inizio, oppure (file vecchi senza orario)
+// cercando lo spostamento per cui le due curve di FC si somigliano di più
+function hrOffset(base, src){
+  if(base.t0 && src.t0) return (base.t0 - src.t0)/1000;
+  if(!base.hr) return 0;
+  const bad = frozenMask(src); src = {...src, hr: src.hr.map((v,i)=>bad[i] ? null : v)};
+  let best = 0, bestErr = Infinity;
+  for(let off=-900; off<=900; off+=3){
+    let e = 0, n = 0;
+    for(let i=0;i<base.t.length;i+=3){ const b = base.hr[i]; if(!b || b < 100) continue; const v = hrAtTime(src, base.t[i]+off); if(v==null) continue; e += Math.abs(b-v); n++; }
+    if(n > base.t.length/8 && e/n < bestErr){ bestErr = e/n; best = off; }
+  }
+  return best;
+}
+// Tratti in cui la fascia non legge davvero: valore identico per 45″ o più (contatto assente, elettrodi asciutti)
+function frozenMask(tr){
+  const bad = tr.hr.map(()=>false); let i = 0;
+  while(i < tr.hr.length){ let j = i; while(j+1 < tr.hr.length && tr.hr[j+1]===tr.hr[i]) j++;
+    if(tr.hr[i]!=null && tr.hr[i] < 110 && tr.t[j]-tr.t[i] >= 30) for(let k=i;k<=j;k++) bad[k] = true;   // fermo e basso: non sta leggendo
+    i = j+1; }
+  return bad;
+}
+function mergeHr(base, src){        // copia di «base» con la FC presa da «src» (fascia); i tratti senza segnale restano col polso
   if(!base || !src?.hr) return null;
-  const off = base.t0 && src.t0 ? (base.t0 - src.t0)/1000 : 0;
-  const hr = base.t.map(t => hrAtTime(src, t + off));
-  if(hr.filter(v=>v!=null).length < base.t.length*0.5) return null;   // si sovrappongono troppo poco
-  return {...base, hr};
+  const off = hrOffset(base, src), bad = frozenMask(src);
+  const clean = {...src, hr: src.hr.map((v,i)=>bad[i] ? null : v)};
+  let fixed = 0, w = 0, sv = 0, n = 0;
+  const hr = base.t.map((t,i) => {
+    const v = hrAtTime(clean, t + off), b = base.hr?.[i];
+    const dt = i ? base.t[i]-base.t[i-1] : 0;
+    if(v==null || (b && b>110 && v < b*0.75)){ if(b){ fixed += dt; return b; } return v; }   // fascia muta o assurda: tengo il polso
+    if(b){ w += b; sv += v; n++; }
+    return v;
+  });
+  if(hr.filter(v=>v!=null).length < base.t.length*0.5) return null;
+  const out = {...base, hr};
+  out.hrFix = {offset: Math.round(off), fixedSec: Math.round(fixed), wrist: n ? Math.round(w/n) : null, strap: n ? Math.round(sv/n) : null};
+  return out;
 }
 function recalcHr(o){               // FC media, max e FC dei parziali ricalcolate dalla traccia
   const h = (o.track?.hr||[]).filter(v=>v>0); if(!h.length) return o;
@@ -2366,7 +2402,7 @@ function openRun(id){
       <div class="stat"><div class="v">${l.hrMax??"–"}</div><div class="l">FC max</div></div>
       <div class="stat"><div class="v">${l.gain!=null?l.gain+" m":(l.rpe??"–")}</div><div class="l">${l.gain!=null?"dislivello +":"sforzo"}</div></div>
     </div>`;
-  if(tr) h += `<div class="card"><div class="row"><span class="sp small">${l.hrSrc==="fascia" ? "❤️ <b>FC dalla fascia cardio</b>: dato affidabile" : tr.hr ? "⌚ FC dal sensore al polso" : "Nessuna FC nella registrazione"}</span>
+  if(tr) h += `<div class="card"><div class="row"><span class="sp small">${l.hrSrc==="fascia" ? `❤️ <b>FC dalla fascia cardio</b>: dato affidabile${tr.hrFix?.wrist ? `<br><span class="muted">Stesso tratto: polso ${tr.hrFix.wrist} · fascia ${tr.hrFix.strap} (${tr.hrFix.wrist-tr.hrFix.strap>=0?"+":""}${tr.hrFix.wrist-tr.hrFix.strap} bpm al polso)${tr.hrFix.fixedSec>=30?` · ${fmtMS(tr.hrFix.fixedSec)} senza segnale dalla fascia, lì ho tenuto il polso`:""}</span>`:""}` : tr.hr ? "⌚ FC dal sensore al polso" : "Nessuna FC nella registrazione"}</span>
     <button class="btn" data-addhr="${l.id}">${l.hrSrc==="fascia" ? "Cambia file fascia" : "❤️ Aggiungi FC fascia"}</button></div></div>`;
   if((l.pains||[]).length) h += `<div class="note">Dolori: ${esc(painsText(l))}</div>`;
   if(l.notes) h += `<div class="note">${esc(l.notes)}</div>`;
