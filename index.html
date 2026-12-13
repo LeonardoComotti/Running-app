@@ -894,7 +894,7 @@ function renderOther(){
   <h2>Ripristino</h2>
   <div class="card"><div class="note">Ricarica il programma per la mezza (16 nov → 4 apr) e le date di test. Il diario delle corse non viene toccato.</div>
     <div class="actions"><button class="btn danger" id="resetProg">Ripristina programma iniziale</button></div></div>
-  <p class="small muted" style="text-align:center">Corsa · versione 32</p>`;
+  <p class="small muted" style="text-align:center">Corsa · versione 33</p>`;
   bindAiSettings();
   $("#exportJson").onclick = exportJson;
   $("#importJson").onclick = () => $("#importFile").click();
@@ -2338,8 +2338,13 @@ function applyStrapToForm(){
 document.addEventListener("click", e => {   // scelta del focus nel dettaglio corsa
   const b = e.target.closest("[data-focus]"); if(!b) return;
   const [id, k] = b.dataset.focus.split("|"), l = S.log.find(x=>x.id===id); if(!l) return;
-  l.focus = k; save(); const y = $("#runBody").scrollTop; openRun(id); $("#runBody").scrollTop = y;
+  l.focus = k; if(k!=="auto") runSel = {id, kind:k}; save(); const y = $("#runDlg").scrollTop; openRun(id); $("#runDlg").scrollTop = y;
   if(l.ai) toast("Focus cambiato: tocca «Rifai la valutazione» per un'analisi su questa parte");
+});
+document.addEventListener("click", e => {   // tocca un blocco → ne vedi i dati
+  const b = e.target.closest("[data-view]"); if(!b) return;
+  const [id, k] = b.dataset.view.split("|"); runSel = {id, kind:k};
+  const y = $("#runDlg").scrollTop; openRun(id); $("#runDlg").scrollTop = y;
 });
 let hrTarget = null;
 document.addEventListener("click", e => { const b = e.target.closest("[data-addhr]"); if(!b) return; hrTarget = b.dataset.addhr; $("#hrFile").click(); });
@@ -2471,7 +2476,7 @@ function zonesCard(title, bands, secs, fmtRange){
       <span class="zmin">${fmtDur(secs[i])||"–"}</span><span class="zpc">${pc>=0.5?Math.round(pc)+"%":"–"}</span></div>
       <div class="ztrack"><i style="width:${pc}%;background:${b.c}"></i></div>`; }).join("")}</div>`;
 }
-function lineChart({id, xs, ys, yFmt, invert, color, bands, area, title, unit, capHi, stats, shade}){
+function lineChart({id, xs, ys, yFmt, invert, color, bands, area, title, unit, capHi, stats, shade, shadeLabel}){
   const W = 360, H = 220, l = 38, r = 10, t = 10, b = 22, iw = W-l-r, ih = H-t-b;
   const vals = ys.filter(v=>v!=null); if(vals.length < 2) return "";
   const sorted = [...vals].sort((a,b)=>a-b), q = p => sorted[Math.floor(p*(sorted.length-1))];
@@ -2481,7 +2486,7 @@ function lineChart({id, xs, ys, yFmt, invert, color, bands, area, title, unit, c
   const xmax = xs[xs.length-1] || 1, X = x => l + x/xmax*iw;
   const Y = v => { const f = (Math.min(hi,Math.max(lo,v))-lo)/(hi-lo); return invert ? t + f*ih : t + ih - f*ih; };
   let g = "";
-  if(shade) g += `<rect x="${X(shade[0])}" y="${t}" width="${Math.max(1,X(shade[1])-X(shade[0]))}" height="${ih}" fill="var(--ink)" opacity=".07"/><text x="${(X(shade[0])+X(shade[1]))/2}" y="${t+ih-4}" text-anchor="middle" style="font-weight:700;fill:var(--muted)">focus</text>`;
+  if(shade) g += `<rect x="${X(shade[0])}" y="${t}" width="${Math.max(1,X(shade[1])-X(shade[0]))}" height="${ih}" fill="var(--ink)" opacity=".07"/><text x="${(X(shade[0])+X(shade[1]))/2}" y="${t+ih-4}" text-anchor="middle" style="font-weight:700;fill:var(--muted)">${shadeLabel||""}</text>`;
   if(bands) bands.forEach(z => { if(z.hi <= lo || z.lo >= hi) return; const y1 = Y(Math.min(hi,z.hi)), y2 = Y(Math.max(lo,z.lo));
     g += `<rect x="${l}" y="${Math.min(y1,y2)}" width="${iw}" height="${Math.abs(y2-y1)}" fill="${z.c}" opacity=".16"/>`;
     if(Math.abs(y2-y1) > 12) g += `<text x="${W-r-3}" y="${Math.min(y1,y2)+11}" text-anchor="end" style="fill:${z.c};font-weight:700">${z.n}</text>`; });
@@ -2498,7 +2503,7 @@ function lineChart({id, xs, ys, yFmt, invert, color, bands, area, title, unit, c
     <svg viewBox="0 0 ${W} ${H}" data-xmax="${xmax}" data-l="${l}" data-iw="${iw}" data-lo="${lo}" data-hi="${hi}" data-t="${t}" data-ih="${ih}" data-inv="${invert?1:0}">${g}</svg>
     <div class="cap">Tocca o trascina sul grafico · asse orizzontale in km</div></div>`;
 }
-let runCtx = null;
+let runCtx = null, runSel = null;   // runSel: blocco che stai guardando nel dettaglio corsa
 function openRun(id){
   const l = S.log.find(x=>x.id===id); if(!l) return;
   const sec = totalSec(l), p = S.program.find(x=>x.id===l.programId), tr = l.track;
@@ -2523,23 +2528,30 @@ function openRun(id){
     runCtx = {tr, pace: smoothPace(tr)};
     const pv = runCtx.pace.filter(v=>v!=null).sort((a,b)=>a-b), med = pv[Math.floor(pv.length/2)] || 360;
     const B = blocksOf(l), F = B ? focusOf(l, B) : null, all = segStats(tr, 0, tr.t.length-1);
-    const shade = F && F.kind!=="all" && B.length > 1 ? [tr.d[F.a], tr.d[F.b]] : null, fs = shade ? F : null;
+    // blocco che stai guardando (di partenza: il focus); il focus per il coach si cambia a parte
+    const selK = runSel?.id===l.id ? runSel.kind : (F?.kind || "all");
+    const V = B && B.length > 1 && selK!=="all" ? (B.find(x=>x.kind===selK) || null) : null;
+    const shade = V ? [tr.d[V.a], tr.d[V.b]] : null, sub = V ? sliceTrack(tr, V.a, V.b) : tr, subPace = V ? runCtx.pace.slice(V.a, V.b+1) : runCtx.pace;
+    const short = x => x.kind==="reps" ? "ripetute" : x.kind==="strides" ? "allunghi" : x.kind==="warmup" ? "riscald." : x.kind==="cooldown" ? "finale" : "parte facile";
     if(B && B.length > 1){
-      const auto = !l.focus || l.focus==="auto";
-      h += `<div class="card"><b>Blocchi dell'allenamento</b><div class="small muted">Tocca il blocco che era l'obiettivo della seduta: il coach analizza soprattutto quello.</div>
-        ${B.map(x=>`<div class="fblk ${F&&F.kind===x.kind?"on":""}" data-focus="${l.id}|${x.kind}"><span style="font-size:18px">${F&&F.kind===x.kind?"🎯":"○"}</span>
-          <span class="sp small"><b>${esc(x.name)}</b><br>${fmtMS(x.dur)} · ${(x.dist/1000).toFixed(2).replace(".",",")} km · ${x.pace?fmtPace(x.pace)+"/km":"–"}${x.repsOnly?` <span class='muted'>(solo ${x.kind==="strides"?"allunghi":"ripetute"})</span>`:""}${x.hr?` · FC ${x.hr}/${x.hrMax}`:""}${x.drift!=null?` · deriva ${x.drift.toFixed(1)}%`:""}</span></div>`).join("")}
-        <div class="row" style="margin-top:8px;gap:6px"><button class="btn ${l.focus==="all"?"primary":""}" data-focus="${l.id}|all" style="flex:1">Tutta la corsa</button>${auto?"":`<button class="btn" data-focus="${l.id}|auto" style="flex:1">Automatico</button>`}</div>
-        <div class="small muted" style="margin-top:4px">${auto?"Focus scelto in automatico.":"Focus scelto da te."}</div></div>`;
+      const auto = !l.focus || l.focus==="auto", isF = k => F && F.kind===k;
+      const row = (k, name, info) => `<div class="fblk ${selK===k?"on":""}" data-view="${l.id}|${k}"><span style="font-size:18px">${isF(k)?"🎯":selK===k?"👁":"○"}</span>
+        <span class="sp small"><b>${esc(name)}</b>${isF(k)?' <span class="pill">focus del coach</span>':""}<br>${info}</span></div>`;
+      const info = x => `${fmtMS(x.dur)} · ${(x.dist/1000).toFixed(2).replace(".",",")} km · ${x.pace?fmtPace(x.pace)+"/km":"–"}${x.repsOnly?` <span class='muted'>(solo ${x.kind==="strides"?"allunghi":"ripetute"})</span>`:""}${x.hr?` · FC ${x.hr}/${x.hrMax}`:""}${x.drift!=null?` · deriva ${x.drift.toFixed(1)}%`:""}`;
+      h += `<div class="card"><b>Blocchi dell'allenamento</b><div class="small muted">Tocca un blocco per vederne i dati qui sotto (grafici, medie, zone). 🎯 è la parte che il coach analizza di più.</div>
+        ${B.map(x=>row(x.kind, x.name, info(x))).join("")}${row("all", "Tutta la corsa", info(all))}
+        <div class="row" style="margin-top:8px;gap:6px">${isF(selK) ? `<span class="small muted sp">${auto?"Focus scelto in automatico.":"Focus scelto da te."}</span>` : `<button class="btn primary" data-focus="${l.id}|${selK}" style="flex:1">🎯 Usa «${esc(selK==="all"?"Tutta la corsa":B.find(x=>x.kind===selK)?.name||"")}» come focus</button>`}
+          ${auto?"":`<button class="btn" data-focus="${l.id}|auto">Focus automatico</button>`}</div></div>`;
     }
-    const pStats = [{v:fmtPace(all.pace), l:"media"}, {v:fmtPace(all.best), l:"più veloce"}].concat(fs ? [{v:fmtPace(fs.pace), l:"media focus"}] : []);
-    h += lineChart({id:"pace", xs:tr.d, ys:runCtx.pace, yFmt:fmtPace, invert:true, color:COL.pace, bands:pb, title:"Passo", unit:"min/km · in alto = più veloce", capHi: Math.max(480, med+75), stats:pStats, shade});
-    h += zonesCard("Tempo nelle fasce di passo", pb, timeInBands(tr, runCtx.pace, pb),
+    const lab = V ? short(V) : null;
+    const pStats = [{v:fmtPace(all.pace), l:"media corsa"}, {v:fmtPace(all.best), l:"più veloce"}].concat(V ? [{v:fmtPace(V.pace), l:`media ${lab}`}].concat(V.repsOnly || V.dur < 300 ? [] : [{v:fmtPace(V.best), l:`più veloce ${lab}`}]) : []);
+    h += lineChart({id:"pace", xs:tr.d, ys:runCtx.pace, yFmt:fmtPace, invert:true, color:COL.pace, bands:pb, title:"Passo", unit:"min/km · in alto = più veloce", capHi: Math.max(480, med+75), stats:pStats, shade, shadeLabel: lab});
+    h += zonesCard(`Tempo nelle fasce di passo${V?` · <span class="small muted">${esc(V.name)}</span>`:""}`, pb, timeInBands(sub, subPace, pb),
       b => b.lo===0 ? `< ${fmtPace(b.hi)}` : b.hi>=1e9 ? `> ${fmtPace(b.lo)}` : `${fmtPace(b.lo)}–${fmtPace(b.hi)}`);
     if(tr.hr){
-      const hStats = [{v:all.hr??"–", l:"media"}, {v:all.hrMax??"–", l:"max"}].concat(fs ? [{v:`${fs.hr??"–"}/${fs.hrMax??"–"}`, l:"focus media/max"}] : []);
-      h += lineChart({id:"hr", xs:tr.d, ys:tr.hr, yFmt:v=>Math.round(v), color:COL.hr, bands:hz, title:"Frequenza cardiaca", unit:"bpm", stats:hStats, shade});
-      h += zonesCard("Tempo nelle zone cardiache", hz.map(z=>({...z, n:`${z.n} ${z.name}`})), timeInBands(tr, tr.hr, hz),
+      const hStats = [{v:all.hr??"–", l:"media corsa"}, {v:all.hrMax??"–", l:"max corsa"}].concat(V ? [{v:V.hr??"–", l:`media ${lab}`}, {v:V.hrMax??"–", l:`max ${lab}`}] : []);
+      h += lineChart({id:"hr", xs:tr.d, ys:tr.hr, yFmt:v=>Math.round(v), color:COL.hr, bands:hz, title:"Frequenza cardiaca", unit:"bpm", stats:hStats, shade, shadeLabel: lab});
+      h += zonesCard(`Tempo nelle zone cardiache${V?` · <span class="small muted">${esc(V.name)}</span>`:""}`, hz.map(z=>({...z, n:`${z.n} ${z.name}`})), timeInBands(sub, sub.hr, hz),
         b => b.lo===0 ? `< ${b.hi}` : b.hi>=260 ? `> ${b.lo}` : `${b.lo}–${b.hi-1}`);
     } else if(!l.hrZonesMin) h += `<div class="card note">Il file esportato da Huawei non contiene la frequenza cardiaca. Puoi inserire a mano i minuti per zona (da «Modifica» → «Tempo nelle zone FC»).</div>`;
     if(tr.alt) h += lineChart({id:"alt", xs:tr.d, ys:tr.alt, yFmt:v=>Math.round(v), color:COL.alt, area:true, title:"Altimetria", unit:"m"});
