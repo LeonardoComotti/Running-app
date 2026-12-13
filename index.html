@@ -305,6 +305,17 @@
   <div id="runBody"></div>
 </dialog>
 
+<!-- Due registrazioni della stessa corsa (es. orologio + telefono con la fascia) -->
+<dialog id="mergeDlg"><div style="padding:18px">
+  <h3 style="margin:0 0 6px">Hai già questa corsa</h3>
+  <div class="small muted" id="mergeInfo" style="margin-bottom:12px"></div>
+  <button class="btn primary" type="button" data-merge="hr" style="width:100%;margin-bottom:8px;text-align:left">❤️ <b>Prendi solo la FC da questo file</b><br><span class="small">Es. registrazione con la fascia: passo e distanza restano quelli che hai già</span></button>
+  <button class="btn" type="button" data-merge="keep" style="width:100%;margin-bottom:8px;text-align:left">⌚ <b>Prendi passo e distanza da questo file</b><br><span class="small">Tieni la FC che hai già (es. hai importato prima la fascia, ora l'orologio)</span></button>
+  <button class="btn" type="button" data-merge="all" style="width:100%;margin-bottom:8px;text-align:left">🔄 <b>Sostituisci tutto</b><br><span class="small">Usa solo questo file</span></button>
+  <button class="btn ghost" type="button" data-merge="" style="width:100%">Annulla</button>
+</div></dialog>
+<input type="file" id="hrFile" accept=".tcx,.gpx,application/gpx+xml,application/vnd.garmin.tcx+xml,application/xml,text/xml" hidden>
+
 <!-- Bilancio della settimana -->
 <dialog id="weekDlg"><form method="dialog" id="weekForm">
   <h3 id="weekTitle">Com'è andata la settimana?</h3>
@@ -871,7 +882,7 @@ function renderOther(){
   <h2>Ripristino</h2>
   <div class="card"><div class="note">Ricarica il programma per la mezza (16 nov → 4 apr) e le date di test. Il diario delle corse non viene toccato.</div>
     <div class="actions"><button class="btn danger" id="resetProg">Ripristina programma iniziale</button></div></div>
-  <p class="small muted" style="text-align:center">Corsa · versione 27</p>`;
+  <p class="small muted" style="text-align:center">Corsa · versione 28</p>`;
   bindAiSettings();
   $("#exportJson").onclick = exportJson;
   $("#importJson").onclick = () => $("#importFile").click();
@@ -901,7 +912,8 @@ function runSummary(l){
   const p = S.program.find(x=>x.id===l.programId), sec = totalSec(l);
   const o = {data:l.date, seduta_prevista: p ? `${p.session}: ${p.plan} (durata ${p.duration}, passo ${p.pace}, FC ${p.hr})` : "corsa libera",
     tipo:l.type||null, km:l.km, durata: sec?fmtDur(sec):null, passo_medio: l.km&&sec?pace(sec,l.km):null,
-    fc_media:l.hrAvg||null, fc_max:l.hrMax||null, sforzo_1_10:l.rpe??null, dislivello_m:l.gain??null,
+    fc_media:l.hrAvg||null, fc_max:l.hrMax||null,
+    fonte_fc: l.hrSrc==="fascia" ? "fascia cardio toracica (affidabile)" : l.hrAvg ? "sensore ottico al polso (può sbagliare, es. agganciarsi alla cadenza)" : null, sforzo_1_10:l.rpe??null, dislivello_m:l.gain??null,
     dolori: (l.pains||[]).length ? painsText(l) : "nessuno", note:l.notes||null};
   return o;
 }
@@ -1015,7 +1027,7 @@ const AI_SYSTEM = `Sei un allenatore di corsa esperto ed equilibrato che segue u
 Regole:
 - Valuta la corsa rispetto alla seduta prevista: passo nelle fasce giuste? FC coerente? Sforzo percepito sensato? Dolori?
 - Il programma è già progressivo e pensato per la data della gara: seguilo. Proponi di rallentare la progressione solo con segnali concreti: dolore 3/10 o più, sforzo 7+ in una corsa facile, stanchezza riferita nel bilancio settimanale, oppure più segnali deboli insieme. Un singolo dato «da monitorare» non basta per frenare.
-- Frequenza cardiaca: le zone sono STIME (FC max non misurata) e il sensore al polso può sbagliare (es. agganciarsi alla cadenza). Nelle corse facili e nei lunghi contano prima lo sforzo percepito e il test della conversazione. Se la FC sale di qualche battito oltre il limite della Z2 nella seconda metà di un lungo con sforzo basso, è normale (deriva cardiaca, caldo, idratazione): segnalalo con calma, non è un motivo per frenare.
+- Frequenza cardiaca: le zone sono STIME (FC max non misurata) e il sensore al polso può sbagliare (es. agganciarsi alla cadenza): guarda "fonte_fc". Con la fascia cardio la FC è affidabile e conta di più. Nelle corse facili e nei lunghi contano prima lo sforzo percepito e il test della conversazione. Se la FC sale di qualche battito oltre il limite della Z2 nella seconda metà di un lungo con sforzo basso, è normale (deriva cardiaca, caldo, idratazione): segnalalo con calma, non è un motivo per frenare.
 - Deriva cardiaca: sotto 5% ottima; 5–10% normale per un amatore in un lungo che si allunga; oltre 10% da guardare solo se anche lo sforzo era alto o il passo è calato.
 - Ripetute, fartlek e allunghi: giudica il passo SOLO da "ripetute_rilevate" e "allunghi_rilevati" (calcolati dalla traccia GPS). I parziali per km e il passo medio mescolano ripetute, recuperi, riscaldamento e defaticamento, quindi NON dicono a che passo sono state corse le ripetute. Confronta numero e durata con quanto previsto.
 - Le corse facili devono essere davvero facili: se sono state corse chiaramente troppo forte (sforzo alto, FC stabilmente in Z3 dall'inizio), dillo.
@@ -2048,6 +2060,7 @@ function parseRunFile(text){
     const step = Math.max(1, Math.ceil(timed.length/target)), s = timed.filter((_,i)=>i%step===0 || i===timed.length-1);
     const r = (v, k=1) => isNaN(v) ? null : Math.round(v*k)/k;
     track = { t: s.map(p=>Math.round(p.t)), d: s.map(p=>Math.round(p.d)), hr: s.map(p=>r(p.hr)), alt: s.map(p=>r(p.alt,10)) };
+    if(!isNaN(t0)) track.t0 = t0;   // orario di inizio: serve per allineare due registrazioni della stessa corsa
     if(track.hr.every(v=>v==null)) delete track.hr;
     if(track.alt.every(v=>v==null)) delete track.alt;
   }
@@ -2058,6 +2071,42 @@ function parseRunFile(text){
     hrMax: hrs.length ? Math.max(...hrs) : lapMax.length ? Math.max(...lapMax) : null, noHrTrack: !hrs.length,
     gain: !isNaN(fileClimb) && fileClimb!=null ? Math.round(fileClimb) : alts.length ? Math.round(gain) : null, splits, track };
 }
+/* ===== Unione di due registrazioni: passo/distanza da una, FC (es. fascia) dall'altra ===== */
+function hrAtTime(tr, t){          // FC della traccia al secondo t (interpolata, solo se c'è un punto entro 10″)
+  const T = tr.t, H = tr.hr; if(!H) return null;
+  let lo = 0, hi = T.length-1; if(t < T[0]-10 || t > T[hi]+10) return null;
+  while(hi-lo > 1){ const m = (lo+hi)>>1; if(T[m] <= t) lo = m; else hi = m; }
+  const a = H[lo], b = H[hi];
+  if(a!=null && b!=null && T[hi]>T[lo]) return Math.round(a + (b-a)*Math.min(1, Math.max(0, (t-T[lo])/(T[hi]-T[lo]))));
+  const near = Math.abs(t-T[lo]) <= Math.abs(T[hi]-t) ? lo : hi;
+  return H[near]!=null && Math.abs(T[near]-t) <= 10 ? H[near] : (a ?? b ?? null);
+}
+function mergeHr(base, src){        // copia di «base» con la FC presa da «src», allineate con l'orario di inizio
+  if(!base || !src?.hr) return null;
+  const off = base.t0 && src.t0 ? (base.t0 - src.t0)/1000 : 0;
+  const hr = base.t.map(t => hrAtTime(src, t + off));
+  if(hr.filter(v=>v!=null).length < base.t.length*0.5) return null;   // si sovrappongono troppo poco
+  return {...base, hr};
+}
+function recalcHr(o){               // FC media, max e FC dei parziali ricalcolate dalla traccia
+  const h = (o.track?.hr||[]).filter(v=>v>0); if(!h.length) return o;
+  o.hrAvg = Math.round(h.reduce((a,b)=>a+b,0)/h.length); o.hrMax = Math.max(...h);
+  if(o.splits?.length){ let t = 0;
+    o.splits.forEach(sp => { const a = t, b = t + sp.sec; t = b;
+      const v = o.track.t.map((x,i)=>x>=a && x<b ? o.track.hr[i] : null).filter(x=>x>0);
+      sp.hr = v.length ? Math.round(v.reduce((x,y)=>x+y,0)/v.length) : sp.hr; }); }
+  return o;
+}
+function chooseMerge(ex, r){
+  return new Promise(res => {
+    const d = $("#mergeDlg"), info = l => `${l.km ? String(l.km).replace(".",",")+" km" : "?"}${l.hrAvg ? " · FC media "+l.hrAvg : ""}`;
+    $("#mergeInfo").innerHTML = `Il ${dayLabel(ex.date)} hai già una corsa registrata (${info(ex)}${ex.hrSrc==="fascia"?" · FC da fascia":""}).<br>Il file nuovo: ${info(r)}${r.track?.hr ? "" : " · <b>senza FC</b>"}.`;
+    d.querySelector('[data-merge="hr"]').disabled = !r.track?.hr;
+    d.querySelector('[data-merge="keep"]').disabled = !ex.track?.hr;
+    d.querySelectorAll("[data-merge]").forEach(b => b.onclick = () => { d.close(); res(b.dataset.merge || null); });
+    d.showModal();
+  });
+}
 let pendingImport = null;   // dati del file in attesa di essere salvati con la corsa
 function applyImport(r){
   pendingImport = r;
@@ -2065,7 +2114,23 @@ function applyImport(r){
   if(!logF.id.value && r.date){
     // stessa data e senza grafici, oppure stessa data e distanza simile (±10%): è la stessa corsa
     const same = S.log.filter(l => l.date===r.date);
-    const ex = same.find(l => !l.track) || (r.km ? same.find(l => l.km && Math.abs(l.km - r.km)/r.km < 0.1) : null);
+    const ex = same.find(l => !l.track) || (r.km ? same.find(l => l.km && Math.abs(l.km - r.km)/r.km < 0.15) : null);
+    if(ex && ex.track && r.track && !r._merged){
+      chooseMerge(ex, r).then(ch => {
+        if(!ch) return;
+        if(ch==="hr"){
+          const m = mergeHr(ex.track, r.track); if(!m) return toast("I due file non coincidono nel tempo: controlla che siano la stessa corsa");
+          ex.track = m; ex.hrSrc = "fascia"; recalcHr(ex); delete ex.hrZonesMin;
+          pendingImport = null; $("#logDlg").close("cancel"); save(); render(); toast("FC della fascia aggiunta alla corsa"); return;
+        }
+        if(ch==="keep"){
+          const m = mergeHr(r.track, ex.track); if(!m) return toast("I due file non coincidono nel tempo: controlla che siano la stessa corsa");
+          r.track = m; recalcHr(r); r.hrSrc = "fascia";
+        }
+        r._merged = true; applyImport(r);
+      });
+      return;
+    }
     if(ex){ const keep = r; openLog(ex); pendingImport = keep; applyImport(keep);
       $("#importMsg").textContent += (ex.track ? " Aggiornata la corsa che avevi già importato quel giorno (sforzo e dolori restano)." : " Completata la corsa che avevi già registrato quel giorno."); return; }
   }
@@ -2102,6 +2167,15 @@ $("#stravaGo").onclick = () => {
     $("#importMsg").innerHTML = "Link breve: si apre la corsa in <b>Chrome</b>. Lì tocca <b>⋮ → Condividi → Corsa</b>: torni qui con il link completo, poi tocca di nuovo <b>«Scarica FC»</b>.";
     setTimeout(() => openInChrome(u), 600); return; }
   $("#importMsg").textContent = "⚠ Incolla il link della corsa (strava.com/activities/…) o il suo numero.";
+};
+let hrTarget = null;
+document.addEventListener("click", e => { const b = e.target.closest("[data-addhr]"); if(!b) return; hrTarget = b.dataset.addhr; $("#hrFile").click(); });
+$("#hrFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; const l = S.log.find(x=>x.id===hrTarget); if(!f || !l) return;
+  let r; try{ r = parseRunFile(await f.text()); }catch(err){ return toast(err.message || "File non leggibile"); }
+  if(!r.track?.hr) return toast("In questo file non c'è la frequenza cardiaca");
+  const m = mergeHr(l.track, r.track); if(!m) return toast("I due file non coincidono nel tempo: controlla che siano la stessa corsa");
+  l.track = m; l.hrSrc = "fascia"; recalcHr(l); delete l.hrZonesMin; save(); render(); openRun(l.id); toast("FC della fascia aggiunta");
 };
 $("#runFile").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if(!f) return;
@@ -2161,11 +2235,11 @@ $("#logDlg").addEventListener("close", () => {
   const old = S.log.find(l=>l.id===id);
   const e = { id: id || uid(), programId: logF.programId.value || null, date: logF.date.value, type: logF.type.value.trim(),
     km: num(logF.km.value), min: num(logF.min.value), sec: num(logF.sec.value), hrAvg: num(logF.hrAvg.value), hrMax: num(logF.hrMax.value),
-    gain: pendingImport?.gain ?? old?.gain ?? null, splits: pendingImport?.splits ?? old?.splits ?? null, track: pendingImport?.track ?? old?.track ?? null,
+    gain: pendingImport?.gain ?? old?.gain ?? null, splits: pendingImport?.splits ?? old?.splits ?? null, track: pendingImport?.track ?? old?.track ?? null, hrSrc: pendingImport ? (pendingImport.hrSrc ?? null) : (old?.hrSrc ?? null),
     rpe: scaleVal("rpe"), pains: painRows.filter(r=>r.level!=null||r.next!=null).map(r=>({part: r.base+(r.side?" "+r.side:""), level: r.level??0, next: r.next})), terrain: logF.terrain.value.trim(), notes: logF.notes.value.trim(), coachNote: logF.coachNote.value.trim() };
   const hz = [1,2,3,4,5].map(i => num(logF["hz"+i].value));
   if(hz.some(v=>v)) e.hrZonesMin = hz.map(v=>v||0);
-  if(!e.track) delete e.track; if(!e.splits) delete e.splits; if(e.gain==null) delete e.gain;
+  if(!e.track) delete e.track; if(!e.splits) delete e.splits; if(e.gain==null) delete e.gain; if(!e.hrSrc) delete e.hrSrc;
   const i = S.log.findIndex(l=>l.id===e.id); if(i>=0) S.log[i]=e; else S.log.push(e);
   pendingImport = null; const fresh = checkGoals(); save(); render(); toast("Corsa salvata"); celebrate(fresh);
   if(!fresh.length && aiKey() && aiCfg().auto && !e.ai) setTimeout(() => openCoach(e.id, true), 400);
@@ -2255,6 +2329,8 @@ function openRun(id){
       <div class="stat"><div class="v">${l.hrMax??"–"}</div><div class="l">FC max</div></div>
       <div class="stat"><div class="v">${l.gain!=null?l.gain+" m":(l.rpe??"–")}</div><div class="l">${l.gain!=null?"dislivello +":"sforzo"}</div></div>
     </div>`;
+  if(tr) h += `<div class="card"><div class="row"><span class="sp small">${l.hrSrc==="fascia" ? "❤️ <b>FC dalla fascia cardio</b>: dato affidabile" : tr.hr ? "⌚ FC dal sensore al polso" : "Nessuna FC nella registrazione"}</span>
+    <button class="btn" data-addhr="${l.id}">${l.hrSrc==="fascia" ? "Cambia file fascia" : "❤️ Aggiungi FC fascia"}</button></div></div>`;
   if((l.pains||[]).length) h += `<div class="note">Dolori: ${esc(painsText(l))}</div>`;
   if(l.notes) h += `<div class="note">${esc(l.notes)}</div>`;
   if(tr){
