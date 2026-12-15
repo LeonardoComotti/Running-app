@@ -894,7 +894,7 @@ function renderOther(){
   <h2>Ripristino</h2>
   <div class="card"><div class="note">Ricarica il programma per la mezza (16 nov → 4 apr) e le date di test. Il diario delle corse non viene toccato.</div>
     <div class="actions"><button class="btn danger" id="resetProg">Ripristina programma iniziale</button></div></div>
-  <p class="small muted" style="text-align:center">Corsa · versione 33</p>`;
+  <p class="small muted" style="text-align:center">Corsa · versione 34</p>`;
   bindAiSettings();
   $("#exportJson").onclick = exportJson;
   $("#importJson").onclick = () => $("#importFile").click();
@@ -1617,29 +1617,44 @@ function chartKmWeeks(){
     g += `<rect x="${l+i*bw}" y="${t}" width="${bw}" height="${ih+b}" fill="transparent" data-tip="Sett. ${weekLabel(d.w)}: ${d.km.toFixed(1).replace(".",",")} km${cur?" (in corso)":""}"/>`; });
   return `<div class="card chart"><b>Km per settimana</b><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Km corsi per settimana">${g}</svg><div class="cap">Tocca una settimana per i dettagli.</div></div>`;
 }
-// Volume di tutto il programma: minuti fatti (pieno) e previsti (contorno), anche nelle settimane future
-function chartPlanVolume(){
+// Km stimati di una seduta: dai km scritti nel piano, altrimenti dalla durata e dal passo facile del momento
+function plannedKm(p){
+  if(/mezza maratona/i.test(p.session)) return 21.1;
+  const m = (p.plan||"").match(/^(\d+(?:[.,]\d+)?)\s*km\b/) || (p.plan||"").match(/~\s*(\d+(?:[.,]\d+)?)\s*km/);
+  if(m) return parseFloat(m[1].replace(",","."));
+  const min = plannedMin(p); if(!min) return 0;
+  const rg = rangeOf(paces(p.start).F), easy = rg ? (rg[0]+rg[1])/2 : 370;
+  const fast = /qualit|fartlek|test/i.test(p.session) ? 25 : 0;   // riscaldamento facile + parti veloci
+  return min*60/(easy - fast);
+}
+// Volume di tutto il programma (minuti o km): fatto pieno, previsto più chiaro, facoltativo sfumato
+function chartPlanWeeks(mode){
   const ws = [...new Set(S.program.map(p=>p.start))].sort(); if(ws.length < 2) return "";
-  const now = mondayOf(today());
-  const data = ws.map(w => { const ss = sessionsOfWeek(w);
-    return {w, bl: blockOf(w), plan: ss.filter(p=>!p.optional).reduce((a,p)=>a+plannedMin(p),0), opt: ss.filter(p=>p.optional).reduce((a,p)=>a+plannedMin(p),0),
-      done: S.log.filter(l=>l.date>=w && l.date<=addDays(w,6)).reduce((a,l)=>a+totalSec(l)/60,0)}; });
-  const max = niceMax(Math.max(60, ...data.map(d=>Math.max(d.plan+d.opt, d.done))));
+  const km = mode==="km", now = mondayOf(today()), q = km ? plannedKm : plannedMin;
+  const data = ws.map(w => { const ss = sessionsOfWeek(w), lg = S.log.filter(l=>l.date>=w && l.date<=addDays(w,6));
+    return {w, bl: blockOf(w), plan: ss.filter(p=>!p.optional).reduce((a,p)=>a+q(p),0), opt: ss.filter(p=>p.optional).reduce((a,p)=>a+q(p),0),
+      done: lg.reduce((a,l)=>a+(km ? (+l.km||0) : totalSec(l)/60),0)}; });
+  const max = niceMax(Math.max(km ? 10 : 60, ...data.map(d=>Math.max(d.plan+d.opt, d.done))));
   const {w,l,r,t} = CH, h = 170, b = 28, iw = w-l-r, ih = h-t-b, bw = iw/data.length, y = v => t+ih-(v/max)*ih;
+  const ci = data.findIndex(z=>z.w===now), fmtV = v => km ? `${v.toFixed(1).replace(".",",")} km` : `${Math.round(v)}′`;
   let g = [0,max/2,max].map(v=>`<line class="grid" x1="${l}" x2="${w-r}" y1="${y(v)}" y2="${y(v)}"/><text x="${l-4}" y="${y(v)+3}" text-anchor="end">${v}</text>`).join("");
-  data.forEach((d,i) => { const x = l+i*bw+1.5, bwi = Math.max(3, bw-3), cur = d.w===now;
-    if(d.opt) g += `<rect x="${x}" y="${y(d.plan+d.opt)}" width="${bwi}" height="${y(d.plan)-y(d.plan+d.opt)}" rx="3" fill="none" stroke="var(--muted)" stroke-dasharray="1.5 2" opacity=".6"/>`;
-    if(d.plan) g += `<rect x="${x}" y="${y(d.plan)}" width="${bwi}" height="${t+ih-y(d.plan)}" rx="3" fill="none" stroke="var(--muted)" stroke-dasharray="3 2" stroke-width="1.2"/>`;
-    if(d.done) g += `<rect x="${x+1.5}" y="${y(d.done)}" width="${Math.max(1,bwi-3)}" height="${t+ih-y(d.done)}" rx="3" fill="var(--accent)"/>`;
+  const bar = (x, wd, top, bot, fill, op, extra="") => bot-top > 0.5 ? `<rect x="${x}" y="${top}" width="${wd}" height="${bot-top}" rx="3" fill="${fill}" opacity="${op}" ${extra}/>` : "";
+  data.forEach((d,i) => { const x = l+i*bw+1.5, bwi = Math.max(3, bw-3), cur = i===ci;
+    g += bar(x, bwi, y(d.plan+d.opt), y(d.plan), "var(--accent)", .14, `stroke="var(--accent)" stroke-opacity=".35" stroke-dasharray="2 2"`);  // facoltative: sfumate
+    g += bar(x, bwi, y(d.plan), t+ih, "var(--accent)", .32);                                                                             // principali previste
+    g += bar(x+2, Math.max(1,bwi-4), y(d.done), t+ih, "var(--accent)", 1);                                                                // fatto
     if(d.bl) g += `<rect x="${l+i*bw}" y="${t+ih+3}" width="${bw}" height="4" fill="${d.bl.color}"/>`;
     if(cur) g += `<text x="${x+bwi/2}" y="${h-6}" text-anchor="middle" style="font-weight:700;fill:var(--ink)">ora</text>`;
-    else if(i%4===0 && Math.abs(i - data.findIndex(z=>z.w===now)) > 1) g += `<text x="${x+bwi/2}" y="${h-6}" text-anchor="middle">${parseD(d.w).getDate()}/${parseD(d.w).getMonth()+1}</text>`;
-    g += `<rect x="${l+i*bw}" y="${t}" width="${bw}" height="${ih+b}" fill="transparent" data-tip="Settimana ${weekLabel(d.w)}${d.bl?" · Blocco: "+d.bl.name:""} · Fatti: ${Math.round(d.done)}′ · Previsti: ${Math.round(d.plan)}′${d.opt?` (+${Math.round(d.opt)}′ facoltativi)`:""}"/>`; });
+    else if(i%4===0 && Math.abs(i-ci) > 1) g += `<text x="${x+bwi/2}" y="${h-6}" text-anchor="middle">${parseD(d.w).getDate()}/${parseD(d.w).getMonth()+1}</text>`;
+    const past = d.w < now;
+    g += `<rect x="${l+i*bw}" y="${t}" width="${bw}" height="${ih+b}" fill="transparent" data-tip="Settimana ${weekLabel(d.w)}${d.bl?" · Blocco: "+d.bl.name:""}${past||cur||d.done?` · Fatti: ${fmtV(d.done)}`:""} · Previsti: ${km?"~":""}${fmtV(d.plan)}${d.opt?` · Facoltativi: +${km?"~":""}${fmtV(d.opt)}`:""}"/>`; });
   const blocks = [...new Map(data.filter(d=>d.bl).map(d=>[d.bl.id, d.bl])).values()];
-  return `<div class="card chart"><b>Volume del programma (minuti a settimana)</b><div class="lg"><span><i style="background:var(--accent)"></i>fatti</span><span><i style="border:1.2px dashed var(--muted)"></i>previsti</span><span><i style="border:1px dotted var(--muted)"></i>facoltativi</span></div>
-    <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Minuti di corsa per settimana, fatti e previsti, per tutto il programma">${g}</svg>
+  return `<div class="card chart"><b>${km ? "Km del programma (a settimana)" : "Minuti del programma (a settimana)"}</b>
+    <div class="lg"><span><i style="background:var(--accent)"></i>fatti</span><span><i style="background:var(--accent);opacity:.32"></i>previsti</span><span><i style="background:var(--accent);opacity:.14;border:1px dashed var(--accent)"></i>facoltativi</span></div>
+    <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${km?"Km":"Minuti"} per settimana: fatti, previsti e facoltativi">${g}</svg>
     <div class="lg" style="margin-top:2px">${blocks.map(bl=>`<span><i style="background:${bl.color}"></i>${esc(bl.name)}</span>`).join("")}</div>
-    <div class="cap">Tocca una settimana per i dettagli.</div><div class="small muted" style="margin-top:2px">Le settimane più basse sono di scarico o di test: servono ad assorbire il lavoro.</div></div>`;
+    <div class="cap">Tocca una settimana per i dettagli.</div>
+    <div class="small muted" style="margin-top:2px">${km ? "I km futuri sono stime: dalla durata delle sedute e dal tuo passo facile attuale (le parti veloci contano un po' di più)." : "Le settimane più basse sono di scarico o di test: servono ad assorbire il lavoro."}</div></div>`;
 }
 // Il lungo settimana per settimana: previsto (tratteggiato) e fatto (pieno)
 function chartLongRuns(){
@@ -1701,7 +1716,7 @@ function perfChartsHtml(){
   return h + chartKmWeeks();
 }
 function planChartsHtml(){
-  const a = chartPlanVolume(), b = chartLongRuns();
+  const a = chartPlanWeeks("km") + chartPlanWeeks("min"), b = chartLongRuns();
   return a || b ? `<h2>Il programma: fatto e previsto</h2>` + a + b : "";
 }
 
