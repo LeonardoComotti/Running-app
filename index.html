@@ -996,7 +996,7 @@ function renderOther(){
   <h2>Ripristino</h2>
   <div class="card"><div class="note">Ricarica il programma per la mezza (16 nov → 4 apr) e le date di test. Il diario delle corse non viene toccato.</div>
     <div class="actions"><button class="btn danger" id="resetProg">Ripristina programma iniziale</button></div></div>
-  <p class="small muted" style="text-align:center">Corsa · versione 37</p>`;
+  <p class="small muted" style="text-align:center">Corsa · versione 38</p>`;
   bindAiSettings();
   $("#exportJson").onclick = exportJson;
   $("#importJson").onclick = () => $("#importFile").click();
@@ -1043,6 +1043,12 @@ function driftCalc(tr){
   const e1 = eff(idx.slice(0,half)), e2 = eff(idx.slice(half));
   return {e1, e2, drift:(e1.e-e2.e)/e1.e*100};
 }
+// Struttura delle ripetute scritta nel piano: «5 × 1000 m, rec. 2′» → {n:5, dist:1000, rec:120}
+function planReps(p){
+  const t = p?.plan || ""; const m = t.match(/(\d+)\s*×\s*(\d+(?:[.,]\d+)?)\s*(km|m\b|′|″)/); if(!m) return null;
+  const v = parseFloat(m[2].replace(",",".")), u = m[3], r = t.match(/rec\.?\s*(\d+)\s*(′|″)/);
+  return {n:+m[1], dist: u==="km" ? v*1000 : u==="m" ? v : null, dur: u==="′" ? v*60 : u==="″" ? v : null, rec: r ? +r[1]*(r[2]==="′"?60:1) : null};
+}
 // Ripetute e allunghi dalla traccia GPS: tratti nettamente più veloci del resto della corsa
 function detectIntervals(l){
   const tr = l.track; if(!tr || tr.t.length < 60) return null;
@@ -1056,6 +1062,28 @@ function detectIntervals(l){
     else if(cur && tr.t[i]-tr.t[cur.b] > 10){ segs.push(cur); cur = null; }
   }
   if(cur) segs.push(cur);
+  // Cali di passo brevi dentro una ripetuta (GPS, curva, semaforo) non sono recuperi: unisco i pezzi
+  const pl = planReps(S.program.find(x=>x.id===l.programId));
+  let gapTol = pl?.rec ? Math.min(45, Math.max(15, pl.rec*0.35)) : 25;
+  if(!pl && segs.length >= 4){   // senza piano: un «recupero» molto più corto degli altri è un calo dentro la ripetuta
+    const gaps = segs.slice(1).map((sg,i) => tr.t[sg.a]-tr.t[segs[i].b]).sort((x,y)=>x-y), med = gaps[Math.floor(gaps.length/2)];
+    gapTol = Math.max(gapTol, Math.min(40, med*0.3));
+  }
+  const mg = [];
+  segs.forEach(sg => { const last = mg[mg.length-1]; if(last && tr.t[sg.a]-tr.t[last.b] <= gapTol) last.b = sg.b; else mg.push({...sg}); });
+  // Se il piano dice N ripetute e ne trovo di più, unisco i pezzi più vicini finché la lunghezza resta plausibile
+  if(pl?.n && (pl.dist || pl.dur)){
+    const target = pl.dist || pl.dur, len = (a,b) => pl.dist ? tr.d[b]-tr.d[a] : tr.t[b]-tr.t[a];
+    const big = () => mg.filter(x => len(x.a,x.b) >= 0.4*target).length;
+    while(big() > pl.n){
+      let best = -1, bg = Infinity;
+      for(let i=0;i<mg.length-1;i++){ const g = tr.t[mg[i+1].a]-tr.t[mg[i].b];
+        if(g < bg && len(mg[i].a, mg[i+1].b) <= 1.35*target){ bg = g; best = i; } }
+      if(best < 0) break;
+      mg[best].b = mg[best+1].b; mg.splice(best+1, 1);
+    }
+  }
+  segs.length = 0; segs.push(...mg);
   const at = t => { let k = 0; while(k < tr.t.length-1 && tr.t[k] < t) k++; return k; };
   const hrAt = (a,b) => { if(!tr.hr) return {}; const h = tr.hr.slice(a, b+1).filter(Boolean), h2 = tr.hr.slice(a, Math.min(tr.hr.length, at(tr.t[b]+20))+1).filter(Boolean);
     return h.length ? {hr: Math.round(h.reduce((x,y)=>x+y,0)/h.length), hrMax: Math.max(...h2)} : {}; };
