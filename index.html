@@ -232,6 +232,14 @@
   .bar7 i{display:block;width:100%;border-radius:6px 6px 3px 3px;background:var(--accent);min-height:3px}
   .bar7 i.fut{background:color-mix(in srgb, var(--accent) 25%, transparent)}
   .bar7 span{font-size:10px;color:var(--muted)}
+  .ptwrap{max-height:380px;overflow:auto;border-radius:12px;border:1px solid var(--line)}
+  table.pt{width:100%;border-collapse:collapse;font-size:14px}
+  table.pt th{position:sticky;top:0;background:var(--card2);text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 10px}
+  table.pt td{padding:7px 10px;border-top:1px solid var(--line)}
+  table.pt td:first-child{font-weight:800}
+  table.pt tr.wr td{color:#f5c542;font-weight:800;background:color-mix(in srgb, #f5c542 10%, transparent)}
+  table.pt tr.me td{background:color-mix(in srgb, var(--accent) 16%, transparent)}
+  table.pt tr.goal td{background:color-mix(in srgb, var(--warn) 16%, transparent)}
   ul.tips{margin:6px 0 0;padding-left:18px;font-size:14px}
   ul.tips li{margin:4px 0}
 </style>
@@ -988,7 +996,7 @@ function renderOther(){
   <h2>Ripristino</h2>
   <div class="card"><div class="note">Ricarica il programma per la mezza (16 nov → 4 apr) e le date di test. Il diario delle corse non viene toccato.</div>
     <div class="actions"><button class="btn danger" id="resetProg">Ripristina programma iniziale</button></div></div>
-  <p class="small muted" style="text-align:center">Corsa · versione 36</p>`;
+  <p class="small muted" style="text-align:center">Corsa · versione 37</p>`;
   bindAiSettings();
   $("#exportJson").onclick = exportJson;
   $("#importJson").onclick = () => $("#importFile").click();
@@ -2089,6 +2097,41 @@ function coachProposals(){
   return P;
 }
 
+/* ===== Tabella tempi e passi: dal record mondiale a 8:00/km ===== */
+// Record/migliori tempi maschili (strada o pista) — aggiornati a dicembre 2026
+const WR = [
+  {km:5,       n:"5 km",     sec:12*60+35.36,  who:"Joshua Cheptegei, 5000 m su pista (2020)"},
+  {km:10,      n:"10 km",    sec:26*60+11,     who:"Joshua Cheptegei, 10 000 m su pista (2020)"},
+  {km:15,      n:"15 km",    sec:40*60+7,      who:"Jacob Kiplimo, passaggio in mezza (2025)"},
+  {km:21.0975, n:"Mezza",    sec:56*60+51,     who:"Yomif Kejelcha, Buenos Aires (2026)"},
+  {km:30,      n:"30 km",    sec:3600+27*60+13,who:"Kipchoge e Biwott, passaggio a Londra (2016)"},
+  {km:42.195,  n:"Maratona", sec:2*3600+35,    who:"Kelvin Kiptum, Chicago (2023)"},
+  {km:50,      n:"50 km",    sec:2*3600+38*60+43, who:"CJ Albertson, San Francisco (2022)"},
+  {km:100,     n:"100 km",   sec:6*3600+5*60+35,  who:"Aleksandr Sorokin, Vilnius (2023)"},
+];
+let ptKm = 21.0975;
+function paceTableHtml(){
+  const w = WR.find(x=>x.km===ptKm) || WR[3], wp = w.sec/w.km;
+  const est = bestEstimate(w.km), ee = est ? null : easyEstimate(), mySec = est ? est.sec : ee ? riegel({km:5, sec:ee.sec5}, w.km) : null;
+  const goal = S.goals.find(g=>g.type==="tempo" && Math.abs(g.km-w.km)<0.2 && !g.done);
+  // righe ogni 5″/km, più due righe esatte: la tua stima e il tuo obiettivo
+  const rows = []; for(let pc = Math.ceil(wp/5)*5; pc <= 480; pc += 5) rows.push({pc});
+  if(mySec) rows.push({pc: mySec/w.km, tag:"me"});
+  if(goal) rows.push({pc: goal.sec/w.km, tag:"goal"});
+  rows.sort((a,b)=>a.pc-b.pc || (a.tag?1:-1));
+  const kmh = pc => (3600/pc).toFixed(1).replace(".",",");
+  return `<h2>Tabella tempi e passi</h2><div class="card">
+    <div class="chips" style="margin-bottom:10px">${WR.map(x=>`<button class="${x.km===w.km?"on":""}" data-ptd="${x.km}">${x.n}</button>`).join("")}</div>
+    <div class="small muted" style="margin-bottom:8px">🏆 Record: <b style="color:var(--ink)">${fmtTime(w.sec)}</b> a ${fmtPace(wp)}/km · ${esc(w.who)}</div>
+    <div class="ptwrap"><table class="pt"><thead><tr><th>Passo /km</th><th>Tempo finale</th><th>km/h</th></tr></thead><tbody>
+      <tr class="wr"><td>${fmtPace(wp)}</td><td>${fmtTime(w.sec)} 🏆</td><td>${kmh(wp)}</td></tr>
+      ${rows.map(r=>`<tr class="${r.tag||""}" ${r.tag==="me"?'id="ptme"':""}><td>${fmtPace(r.pc)}</td><td>${fmtTime(r.pc*w.km)}${r.tag==="me"?' <span class="pill">tu oggi</span>':r.tag==="goal"?' <span class="pill warn">obiettivo</span>':""}</td><td>${kmh(r.pc)}</td></tr>`).join("")}
+    </tbody></table></div>
+    <div class="small muted" style="margin-top:6px">${mySec ? `«Tu oggi»: la tua stima su questa distanza (${est ? "da "+esc(est.src.label.split(":")[0]) : "indicativa, dalle corse facili"}), calcolata con la formula di Riegel: sulle distanze molto più lunghe dei tuoi test è ottimista.` : "Dopo un test vedrai anche la riga con la tua stima."} Record maschili su strada o pista.</div></div>`;
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-ptd]"); if(!b) return;
+  ptKm = +b.dataset.ptd; const y = scrollY; render(); scrollTo(0, y);
+  const me = document.getElementById("ptme"); if(me) me.parentElement.closest(".ptwrap").scrollTop = me.offsetTop - 80; });
 function renderCoach(){
   $("#title").textContent = "Coach";
   $("#subtitle").textContent = "Proposte basate sul tuo diario: decidi tu";
@@ -2100,9 +2143,10 @@ function renderCoach(){
     ${p.what?`<div class="what">${p.what}</div>`:""}
     ${p.apply?`<div class="actions"><button class="btn primary" data-accept="${i}">${p.label}</button>${p.label!=="Ho capito"?`<button class="btn" data-reject="${i}">No, grazie</button>`:""}</div>`:""}</div>`);
   if(S.coachLog.length) html += `<h2>Modifiche accettate</h2><div class="card small">${S.coachLog.slice(-8).reverse().map(c=>`<div>${dayLabel(c.date)} · ${c.title}</div>`).join("")}</div>`;
-  html += pacesHtml() + `<h2>Dizionario della corsa</h2><div class="card">${guideHtml(guideEntries())}</div>` + zonesHtml();
+  html += pacesHtml() + paceTableHtml() + `<h2>Dizionario della corsa</h2><div class="card">${guideHtml(guideEntries())}</div>` + zonesHtml();
   html += `<div class="card small muted">Il coach usa regole prudenti, ricavate dal tuo programma. Non sostituisce un allenatore, un medico o un fisioterapista.</div>`;
   $("#view").innerHTML = html;
+  const me = document.getElementById("ptme"); if(me) me.closest(".ptwrap").scrollTop = me.offsetTop - 80;
   $("#view").querySelectorAll("[data-accept],[data-reject]").forEach(b => b.onclick = () => {
     const p = P[+(b.dataset.accept ?? b.dataset.reject)];
     if(b.dataset.accept !== undefined){
