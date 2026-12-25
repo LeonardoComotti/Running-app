@@ -491,43 +491,53 @@ const SEED_PROGRAM = [
  ["2026-12-21","Base","Facile","45 min facili + 6 × 20″ allunghi","45 min",R.F,"Z2",0,0],
  ["2026-12-21","Base","Lungo","85 min: facile, ultimi 15′ a ritmo medio","85 min",R.F+"; finale "+R.M,"Z2 → Z3 nel finale",0,0],
  ["2026-12-21","Base","Facile extra","35 min molto facili","35 min",R.F,"Z1–Z2",1,0],
- ["2026-12-28","Scarico","Fartlek","40 min: 10′ facili, poi 8 × 1′ brillante / 1′ facile, poi facile fino a 40′","40 min","Brillante ~"+R.S,"Sensazioni",0,1],
- ["2026-12-28","Scarico","Facile","35 min facili","35 min",R.F,"Z2",0,0],
- ["2026-12-28","Scarico","Lungo","70 min facili","70 min",R.F,"Z2",0,0],
+ // --- v40: piano più impegnativo (4 uscite fisse da gennaio, lunghi più lunghi, più ritmo gara)
+ ["2026-12-28","Scarico","Fartlek","45 min: 15′ facili, poi 8 × 1′ brillante / 1′ facile, poi facile fino a 45′","45 min","Brillante ~"+R.S,"Sensazioni",0,1],
+ ["2026-12-28","Scarico","Facile","40 min facili + 6 × 20″ allunghi","40 min",R.F,"Z2",0,0],
+ ["2026-12-28","Scarico","Lungo","80 min facili","80 min",R.F,"Z2",0,0],
+ ["2026-12-28","Scarico","Facile extra","35 min molto facili","35 min",R.F,"Z1–Z2",1,0],
  // --- Sviluppo (4 – 31 gen)
  ["2027-01-04","Sviluppo","Qualità",RS+"6 × 1000 m, rec. 90″ jogging"+DF,"~60 min","Ripetute "+R.V,"Passo/sforzo",0,1],
- ["2027-01-04","Sviluppo","Facile","45 min: facile, ultimi 10′ a ritmo medio","45 min",R.F+"; finale "+R.M,"Z2 → Z3",0,0],
- ["2027-01-04","Sviluppo","Lungo","90 min facili","90 min",R.F,"Z2 (Z3 bassa nel finale va bene)",0,0],
- ["2027-01-04","Sviluppo","Facile extra","35–40 min molto facili","35–40 min",R.F,"Z1–Z2",1,0],
- ["2027-01-11","Sviluppo","Qualità",RS+"2 × 15′ a soglia, rec. 3′ jogging"+DF,"~65 min","Soglia "+R.S,"Passo/sforzo",0,1],
- ["2027-01-11","Sviluppo","Facile","45 min facili + 6 × 20″ allunghi","45 min",R.F,"Z2",0,0],
- ["2027-01-11","Sviluppo","Lungo","95 min: facile, ultimi 20′ a ritmo medio","95 min",R.F+"; finale "+R.M,"Z2 → Z3 nel finale",0,0],
- ["2027-01-11","Sviluppo","Facile extra","35–40 min molto facili","35–40 min",R.F,"Z1–Z2",1,0],
- ["2027-01-18","Sviluppo","Qualità",RS+"4 × 2 km a soglia, rec. 2′ jogging"+DF,"~65 min","Soglia "+R.S,"Passo/sforzo",0,1],
- ["2027-01-18","Sviluppo","Facile","50 min facili","50 min",R.F,"Z2",0,0],
- ["2027-01-18","Sviluppo","Lungo","100 min facili (~16 km)","100 min",R.F,"Z2 (Z3 bassa nel finale va bene)",0,0],
+ ["2027-01-04","Sviluppo","Facile","45 min facili + 6 × 20″ allunghi","45 min",R.F,"Z2",0,0],
+ ["2027-01-04","Sviluppo","Medio","50 min: 25′ facili + 20′ a ritmo medio + 5′ facili","50 min",R.F+" → ritmo medio "+R.M,"Z2 → Z3",0,0],
+ ["2027-01-04","Sviluppo","Lungo","16 km facili","~1h40",R.F,"Z2 (Z3 bassa nel finale va bene)",0,0],
+ ["2027-01-11","Sviluppo","Qualità",RS+"3 × 12′ a soglia, rec. 2′ jogging"+DF,"~65 min","Soglia "+R.S,"Passo/sforzo",0,1],
+ ["2027-01-11","Sviluppo","Facile","45 min facili","45 min",R.F,"Z2",0,0],
+ ["2027-01-11","Sviluppo","Medio","55 min: 20′ facili + 30′ a ritmo medio + 5′ facili","55 min",R.F+" → ritmo medio "+R.M,"Z2 → Z3",0,0],
+ ["2027-01-11","Sviluppo","Lungo","18 km facili","~1h50",R.F,"Z2 (Z3 bassa nel finale va bene)",0,0],
+ ["2027-01-11","Sviluppo","Facile extra","35 min molto facili","35 min",R.F,"Z1–Z2",1,0],
+ ["2027-01-18","Sviluppo","Qualità",RS+"5 × 1200 m, rec. 2′ jogging"+DF,"~65 min","Ripetute "+R.V,"Passo/sforzo",0,1],
+ ["2027-01-18","Sviluppo","Facile","50 min facili + 6 × 20″ allunghi","50 min",R.F,"Z2",0,0],
+ ["2027-01-18","Sviluppo","Medio","9 km: 2 facili + 6 a ritmo mezza + 1 facile","~50 min",R.F+" → RM "+R.RM,"Z2 → Z3/Z4",0,1],
+ ["2027-01-18","Sviluppo","Lungo","19 km facili","~2h",R.F,"Z2 (Z3 bassa nel finale va bene)",0,0],
  ["2027-01-18","Sviluppo","Facile extra","40 min molto facili","40 min",R.F,"Z1–Z2",1,0],
  ["2027-01-25","Test","Qualità corta",RS+"4 × 1 km a ritmo mezza, rec. 1′ jogging"+DF+" (martedì)","~45 min","RM "+R.RM,"Z3–Z4",0,1],
- ["2027-01-25","Test","Facile","35 min facili + 4 × 20″ allunghi (giovedì o venerdì)","35 min",R.F,"Z2",0,0],
+ ["2027-01-25","Test","Facile","40 min facili + 4 × 20″ allunghi (giovedì o venerdì)","40 min",R.F,"Z2",0,0],
  ["2027-01-25","Test","Test 10 km","Domenica 31: 15′ riscaldamento + 3 allunghi, poi 10 km al massimo regolare (gara o da solo in piano)"+DF+". Annota tempo, FC media e FC max.","~75 min","Parti ~15″/km più lento del passo del test 5 km, poi regola","Annota FC max",0,1],
+ ["2027-01-25","Test","Facile extra","30 min molto facili (non il giorno prima del test)","30 min",R.F,"Z1–Z2",1,0],
  // --- Specifico mezza (1 – 21 feb)
- ["2027-02-01","Specifico","Qualità",RS+"3 × 3 km a ritmo mezza, rec. 3′ jogging"+DF,"~70 min","RM "+R.RM,"Z3–Z4",0,1],
+ ["2027-02-01","Specifico","Qualità",RS+"3 × 3 km a soglia, rec. 3′ jogging"+DF,"~70 min","Soglia "+R.S,"Passo/sforzo",0,1],
  ["2027-02-01","Specifico","Facile","45 min facili + 6 × 20″ allunghi","45 min",R.F,"Z2",0,0],
- ["2027-02-01","Specifico","Lungo","105 min facili (~17 km)","105 min",R.F,"Z2 (Z3 bassa nel finale va bene)",0,0],
+ ["2027-02-01","Specifico","Medio","10 km: 2 facili + 6 a ritmo mezza + 2 facili","~55 min",R.F+" → RM "+R.RM,"Z2 → Z3/Z4",0,1],
+ ["2027-02-01","Specifico","Lungo","20 km facili","~2h05",R.F,"Z2 (Z3 bassa nel finale va bene)",0,0],
  ["2027-02-01","Specifico","Facile extra","40 min molto facili","40 min",R.F,"Z1–Z2",1,0],
  ["2027-02-08","Specifico","Qualità",RS+"25′ continui a soglia"+DF,"~55 min","Soglia "+R.S,"Passo/sforzo",0,1],
  ["2027-02-08","Specifico","Facile","50 min facili","50 min",R.F,"Z2",0,0],
- ["2027-02-08","Specifico","Lungo","18 km: 12 facili + 6 a ritmo mezza","~100 min",R.F+" → RM "+R.RM,"Z2 → Z3/Z4",0,0],
+ ["2027-02-08","Specifico","Medio","50 min facili + 6 × 20″ allunghi","50 min",R.F,"Z2",0,0],
+ ["2027-02-08","Specifico","Lungo","20 km: 12 facili + 8 a ritmo mezza","~1h55",R.F+" → RM "+R.RM,"Z2 → Z3/Z4",0,0],
  ["2027-02-08","Specifico","Facile extra","40 min molto facili","40 min",R.F,"Z1–Z2",1,0],
- ["2027-02-15","Specifico","Qualità",RS+"2 × 5 km a ritmo mezza, rec. 4′ jogging"+DF,"~75 min","RM "+R.RM,"Z3–Z4",0,1],
+ ["2027-02-15","Specifico","Qualità",RS+"6 × 1000 m, rec. 1′ jogging"+DF,"~55 min","Ripetute "+R.V,"Passo/sforzo",0,1],
  ["2027-02-15","Specifico","Facile","45 min facili","45 min",R.F,"Z2",0,0],
- ["2027-02-15","Specifico","Lungo","110 min facili (~19 km)","110 min",R.F,"Z2 (Z3 bassa nel finale va bene)",0,0],
+ ["2027-02-15","Specifico","Medio","55 min facili","55 min",R.F,"Z2",0,0],
+ ["2027-02-15","Specifico","Lungo","21 km: 16 facili + ultimi 5 a ritmo mezza","~2h05",R.F+" → RM "+R.RM,"Z2 → Z3/Z4 nel finale",0,0],
  ["2027-02-15","Specifico","Facile extra","40 min molto facili","40 min",R.F,"Z1–Z2",1,0],
  // --- Picco e gara (22 feb – 7 mar)
- ["2027-02-22","Affinamento","Qualità",RS+"8 km continui a ritmo mezza"+DF,"~65 min","RM "+R.RM,"Z3–Z4",0,1],
- ["2027-02-22","Affinamento","Facile","40 min facili + 6 × 20″ allunghi","40 min",R.F,"Z2",0,0],
+ ["2027-02-22","Affinamento","Qualità",RS+"2 × 5 km a ritmo mezza, rec. 3′ jogging"+DF,"~70 min","RM "+R.RM,"Z3–Z4",0,1],
+ ["2027-02-22","Affinamento","Facile","45 min facili + 6 × 20″ allunghi","45 min",R.F,"Z2",0,0],
+ ["2027-02-22","Affinamento","Medio","40 min facili","40 min",R.F,"Z2",0,0],
  ["2027-02-22","Affinamento","Lungo","75 min facili","75 min",R.F,"Z2",0,0],
- ["2027-03-01","Gara","Qualità corta",RS+"3 × 1 km a ritmo mezza, rec. 2′"+DF+" (martedì)","~40 min","RM "+R.RM,"Z3–Z4",0,1],
+ ["2027-03-01","Gara","Facile","30 min facili (lunedì o martedì)","30 min",R.F,"Z2",0,0],
+ ["2027-03-01","Gara","Qualità corta",RS+"3 × 1 km a ritmo mezza, rec. 2′"+DF+" (mercoledì)","~40 min","RM "+R.RM,"Z3–Z4",0,1],
  ["2027-03-01","Gara","Pre-gara","25 min facili + 3 allunghi (giovedì o venerdì)","25 min",R.F,"Z2",0,0],
  ["2027-03-01","Gara","MEZZA MARATONA","Gara! Sabato 6 (Locarno) o domenica 7 (Stresa). Primi 5 km 5–10″/km più lenti del ritmo mezza, poi ritmo mezza; dal 18° km dai quello che resta. Obiettivo sotto 1h45.","~1h45","RM "+R.RM,"Non guardarla nei primi km",0,0],
  // --- Dopo la mezza: verso la maratona (Arctic Run, Vesterålen, sabato 5 giugno 2027) · obiettivo 3h30
@@ -535,51 +545,59 @@ const SEED_PROGRAM = [
  ["2027-03-08","Recupero","Facile","35 min molto facili","35 min",R.F,"Z1–Z2",0,0],
  ["2027-03-15","Ripresa","Fartlek","45 min: 15′ facili, poi 8 × 1′ brillante / 1′ facile, poi facile fino a 45′","45 min","Brillante ~"+R.S,"Sensazioni",0,1],
  ["2027-03-15","Ripresa","Facile","45 min facili + 6 × 20″ allunghi","45 min",R.F,"Z2",0,0],
- ["2027-03-15","Ripresa","Lungo","75 min facili","75 min",R.F,"Z2",0,0],
- ["2027-03-15","Ripresa","Facile extra","35 min molto facili","35 min",R.F,"Z1–Z2",1,0],
- ["2027-03-22","Base maratona","Qualità",RS+"5 × 1000 m, rec. 2′ jogging"+DF,"~55 min","Ripetute "+R.V,"Passo/sforzo",0,1],
- ["2027-03-22","Base maratona","Facile","45 min facili + 6 × 20″ allunghi","45 min",R.F,"Z2",0,0],
- ["2027-03-22","Base maratona","Medio","45 min facili","45 min",R.F,"Z2",0,0],
- ["2027-03-22","Base maratona","Lungo","16 km facili su percorso ondulato","~1h40",R.F,"Z2 (Z3 bassa in salita va bene)",0,0],
- ["2027-03-29","Base maratona","Qualità",RS+"3 × 10′ a soglia, rec. 2′ jogging"+DF,"~60 min","Soglia "+R.S,"Passo/sforzo",0,1],
- ["2027-03-29","Base maratona","Facile","45 min facili","45 min",R.F,"Z2",0,0],
- ["2027-03-29","Base maratona","Medio","50 min: 25′ facili + 20′ a ritmo maratona + 5′ facili","50 min",R.F+" → ritmo maratona "+R.M,"Z2 → Z3",0,0],
- ["2027-03-29","Base maratona","Lungo","19 km facili","~2h",R.F,"Z2",0,0],
+ ["2027-03-15","Ripresa","Medio","50 min facili","50 min",R.F,"Z2",0,0],
+ ["2027-03-15","Ripresa","Lungo","80 min facili","80 min",R.F,"Z2",0,0],
+ ["2027-03-22","Base maratona","Qualità",RS+"6 × 1000 m, rec. 90″ jogging"+DF,"~60 min","Ripetute "+R.V,"Passo/sforzo",0,1],
+ ["2027-03-22","Base maratona","Facile","50 min facili + 6 × 20″ allunghi","50 min",R.F,"Z2",0,0],
+ ["2027-03-22","Base maratona","Medio-lungo","16 km facili","~1h40",R.F,"Z2",0,0],
+ ["2027-03-22","Base maratona","Lungo","22 km facili su percorso ondulato","~2h20",R.F,"Z2 (Z3 bassa in salita va bene)",0,0],
+ ["2027-03-22","Base maratona","Facile extra","40 min molto facili","40 min",R.F,"Z1–Z2",1,0],
+ ["2027-03-29","Base maratona","Qualità",RS+"3 × 12′ a soglia, rec. 2′ jogging"+DF,"~65 min","Soglia "+R.S,"Passo/sforzo",0,1],
+ ["2027-03-29","Base maratona","Facile","50 min facili","50 min",R.F,"Z2",0,0],
+ ["2027-03-29","Base maratona","Medio","14 km: 4 facili + 8 a ritmo maratona + 2 facili","~1h15",R.F+" → ritmo maratona "+R.M,"Z2 → Z3",0,0],
+ ["2027-03-29","Base maratona","Lungo","24 km facili","~2h30",R.F,"Z2",0,0],
+ ["2027-03-29","Base maratona","Facile extra","40 min molto facili","40 min",R.F,"Z1–Z2",1,0],
  ["2027-04-05","Base maratona","Salite",RS+"10 × 1′ in salita a sforzo forte, ritorno di corsa in discesa"+DF,"~55 min","Sforzo 8/10 in salita","Passo/sforzo",0,1],
  ["2027-04-05","Base maratona","Facile","50 min facili + 6 × 20″ allunghi","50 min",R.F,"Z2",0,0],
- ["2027-04-05","Base maratona","Medio","60 min: 20′ facili + 30′ a ritmo maratona + 10′ facili","60 min",R.F+" → ritmo maratona "+R.M,"Z2 → Z3",0,0],
- ["2027-04-05","Base maratona","Lungo","22 km facili su percorso ondulato","~2h20",R.F,"Z2 (Z3 bassa in salita va bene)",0,0],
+ ["2027-04-05","Base maratona","Medio-lungo","18 km facili","~1h50",R.F,"Z2",0,0],
+ ["2027-04-05","Base maratona","Lungo","26 km: 18 facili + ultimi 8 a ritmo maratona","~2h35",R.F+" → ritmo maratona "+R.M,"Z2 → Z3 nel finale",0,0],
+ ["2027-04-05","Base maratona","Facile extra","45 min molto facili","45 min",R.F,"Z1–Z2",1,0],
  ["2027-04-12","Scarico","Qualità",RS+"6 × 2′ a soglia, rec. 1′"+DF,"~45 min","Soglia "+R.S,"Passo/sforzo",0,1],
  ["2027-04-12","Scarico","Facile","40 min facili","40 min",R.F,"Z2",0,0],
- ["2027-04-12","Scarico","Lungo","18 km facili","~1h50",R.F,"Z2",0,0],
- ["2027-04-19","Base maratona","Qualità",RS+"3 × 3 km a soglia, rec. 3′ jogging"+DF,"~70 min","Soglia "+R.S,"Passo/sforzo",0,1],
+ ["2027-04-12","Scarico","Lungo","20 km facili","~2h05",R.F,"Z2",0,0],
+ ["2027-04-19","Base maratona","Qualità",RS+"4 × 2 km a soglia, rec. 2′ jogging"+DF,"~65 min","Soglia "+R.S,"Passo/sforzo",0,1],
  ["2027-04-19","Base maratona","Facile","50 min facili + 6 × 20″ allunghi","50 min",R.F,"Z2",0,0],
- ["2027-04-19","Base maratona","Medio","14 km: 4 facili + 8 a ritmo maratona + 2 facili","~1h15",R.F+" → ritmo maratona "+R.M,"Z2 → Z3",0,0],
- ["2027-04-19","Base maratona","Lungo","25 km facili","~2h40",R.F,"Z2",0,0],
+ ["2027-04-19","Base maratona","Medio","16 km: 3 facili + 12 a ritmo maratona + 1 facile","~1h25",R.F+" → ritmo maratona "+R.M,"Z2 → Z3",0,0],
+ ["2027-04-19","Base maratona","Lungo","28 km: 18 facili + 10 a ritmo maratona","~2h45",R.F+" → ritmo maratona "+R.M,"Z2 → Z3",0,0],
+ ["2027-04-19","Base maratona","Facile extra","45 min molto facili","45 min",R.F,"Z1–Z2",1,0],
  // --- Specifico maratona
  ["2027-04-26","Specifico maratona","Salite",RS+"12 × 1′ in salita a sforzo forte, ritorno di corsa in discesa"+DF,"~60 min","Sforzo 8/10 in salita","Passo/sforzo",0,1],
  ["2027-04-26","Specifico maratona","Facile","50 min facili","50 min",R.F,"Z2",0,0],
- ["2027-04-26","Specifico maratona","Medio","60 min facili","60 min",R.F,"Z2",0,0],
- ["2027-04-26","Specifico maratona","Lungo","28 km: 20 facili + ultimi 8 a ritmo maratona","~2h50",R.F+" → ritmo maratona "+R.M,"Z2 → Z3 nel finale",0,0],
- ["2027-05-03","Scarico","Qualità",RS+"5 × 1000 m, rec. 2′ jogging"+DF,"~55 min","Ripetute "+R.V,"Passo/sforzo",0,1],
- ["2027-05-03","Scarico","Medio","12 km: 3 facili + 6 a ritmo maratona + 3 facili","~1h05",R.F+" → ritmo maratona "+R.M,"Z2 → Z3",0,0],
- ["2027-05-03","Scarico","Lungo","20 km facili su percorso ondulato","~2h05",R.F,"Z2",0,0],
- ["2027-05-10","Specifico maratona","Qualità",RS+"2 × 15′ a soglia, rec. 3′ jogging"+DF,"~65 min","Soglia "+R.S,"Passo/sforzo",0,1],
- ["2027-05-10","Specifico maratona","Facile","50 min facili + 6 × 20″ allunghi","50 min",R.F,"Z2",0,0],
+ ["2027-04-26","Specifico maratona","Medio-lungo","20 km facili","~2h05",R.F,"Z2",0,0],
+ ["2027-04-26","Specifico maratona","Lungo","30 km: 16 facili + 14 a ritmo maratona, su percorso ondulato","~2h55",R.F+" → ritmo maratona "+R.M,"Z2 → Z3",0,0],
+ ["2027-04-26","Specifico maratona","Facile extra","45 min molto facili","45 min",R.F,"Z1–Z2",1,0],
+ ["2027-05-03","Specifico maratona","Qualità",RS+"2 × 15′ a soglia, rec. 3′ jogging"+DF,"~65 min","Soglia "+R.S,"Passo/sforzo",0,1],
+ ["2027-05-03","Specifico maratona","Facile","50 min facili + 6 × 20″ allunghi","50 min",R.F,"Z2",0,0],
+ ["2027-05-03","Specifico maratona","Medio-lungo","18 km facili","~1h50",R.F,"Z2",0,0],
+ ["2027-05-03","Specifico maratona","Lungo","32 km: 12 facili + 20 a ritmo maratona, prova gel e ristori come in gara","~3h",R.F+" → ritmo maratona "+R.M,"Z2 → Z3",0,0],
+ ["2027-05-03","Specifico maratona","Facile extra","45 min molto facili","45 min",R.F,"Z1–Z2",1,0],
+ ["2027-05-10","Specifico maratona","Qualità",RS+"5 × 1000 m, rec. 2′ jogging"+DF,"~55 min","Ripetute "+R.V,"Passo/sforzo",0,1],
+ ["2027-05-10","Specifico maratona","Facile","50 min facili","50 min",R.F,"Z2",0,0],
  ["2027-05-10","Specifico maratona","Medio","16 km: 3 facili + 10 a ritmo maratona + 3 facili","~1h25",R.F+" → ritmo maratona "+R.M,"Z2 → Z3",0,0],
- ["2027-05-10","Specifico maratona","Lungo","30 km facili, prova gel e ristori come in gara","~3h05",R.F,"Z2",0,0],
- ["2027-05-17","Specifico maratona","Qualità",RS+"4 × 2 km a soglia, rec. 2′ jogging"+DF,"~65 min","Soglia "+R.S,"Passo/sforzo",0,1],
- ["2027-05-17","Specifico maratona","Facile","50 min facili","50 min",R.F,"Z2",0,0],
- ["2027-05-17","Specifico maratona","Medio","50 min facili","50 min",R.F,"Z2",0,0],
- ["2027-05-17","Specifico maratona","Lungo","32 km: 20 facili + 12 a ritmo maratona, su percorso ondulato","~3h10",R.F+" → ritmo maratona "+R.M,"Z2 → Z3",0,0],
- // --- Picco e maratona
- ["2027-05-24","Affinamento","Qualità",RS+"5 × 1000 m, rec. 2′ jogging"+DF,"~55 min","Ripetute "+R.V,"Passo/sforzo",0,1],
- ["2027-05-24","Affinamento","Medio","10 km: 3 facili + 5 a ritmo maratona + 2 facili","~55 min",R.F+" → ritmo maratona "+R.M,"Z2 → Z3",0,0],
- ["2027-05-24","Affinamento","Lungo","20 km facili","~2h05",R.F,"Z2",0,0],
+ ["2027-05-10","Specifico maratona","Lungo","30 km facili su percorso ondulato","~3h05",R.F,"Z2",0,0],
+ // --- Affinamento e maratona
+ ["2027-05-17","Affinamento","Qualità",RS+"3 × 10′ a soglia, rec. 2′ jogging"+DF,"~60 min","Soglia "+R.S,"Passo/sforzo",0,1],
+ ["2027-05-17","Affinamento","Facile","50 min facili","50 min",R.F,"Z2",0,0],
+ ["2027-05-17","Affinamento","Medio","12 km: 4 facili + 6 a ritmo maratona + 2 facili","~1h05",R.F+" → ritmo maratona "+R.M,"Z2 → Z3",0,0],
+ ["2027-05-17","Affinamento","Lungo","24 km: 16 facili + 8 a ritmo maratona","~2h20",R.F+" → ritmo maratona "+R.M,"Z2 → Z3",0,0],
+ ["2027-05-24","Affinamento","Qualità",RS+"4 × 1000 m, rec. 2′ jogging"+DF,"~50 min","Ripetute "+R.V,"Passo/sforzo",0,1],
+ ["2027-05-24","Affinamento","Facile","45 min facili","45 min",R.F,"Z2",0,0],
+ ["2027-05-24","Affinamento","Medio","40 min facili + 4 × 20″ allunghi","40 min",R.F,"Z2",0,0],
+ ["2027-05-24","Affinamento","Lungo","18 km facili","~1h50",R.F,"Z2",0,0],
  ["2027-05-31","Gara","Qualità corta",RS+"3 × 1 km a ritmo maratona, rec. 1′"+DF+" (martedì)","~40 min","Ritmo maratona "+R.M,"Z3",0,1],
  ["2027-05-31","Gara","Pre-gara","25 min facili + 3 allunghi (giovedì)","25 min",R.F,"Z2",0,0],
  ["2027-05-31","Gara","MARATONA","Gara! Arctic Run, sabato 5 giugno. Primi 10 km 5–10″/km più lenti del ritmo maratona, in salita a sforzo e non a passo; dal 30° km dai quello che resta. Gel ogni 30–40′ come provato nei lunghi.","~3h30","Ritmo maratona "+R.M,"Non guardarla nei primi km",0,0],
-].map((r,i)=>({id: i<8 ? "p"+(i+1) : "n"+(i-7),start:r[0],phase:r[1],session:r[2],plan:clarify(r[3]),duration:r[4],pace:clarifyPace(r[5],r[3]),hr:r[6],optional:!!r[7],hipGated:!!r[8]}));
+].map((r,i)=>({id: i<8 ? "p"+(i+1) : r[0] >= "2026-12-28" ? "q"+(i-7) : "n"+(i-7),start:r[0],phase:r[1],session:r[2],plan:clarify(r[3]),duration:r[4],pace:clarifyPace(r[5],r[3]),hr:r[6],optional:!!r[7],hipGated:!!r[8]}));
 window.R_MAIN = R;
 const SEED_BLOCKS = [
   {id:"b0", name:"Rientro",            start:"2026-11-09", end:"2026-11-15", color:"#64748b", goal:"Due corsette leggere dopo lo stop. Solo sensazioni."},
@@ -588,9 +606,9 @@ const SEED_BLOCKS = [
   {id:"b3", name:"Specifico mezza",    start:"2027-02-01", end:"2027-02-21", color:"#7c3aed", goal:"Ritmo gara a blocchi sempre più lunghi, lungo fino a 19 km."},
   {id:"b4", name:"Picco e gara",       start:"2027-02-22", end:"2027-03-07", color:"#dc2626", goal:"Due settimane di scarico e la mezza (Locarno 6/3 o Stresa 7/3)."},
   {id:"b5", name:"Recupero e ripresa", start:"2027-03-08", end:"2027-03-21", color:"#64748b", goal:"Una settimana leggera dopo la mezza, poi si riparte con calma."},
-  {id:"b6", name:"Base maratona",      start:"2027-03-22", end:"2027-04-25", color:"#0891b2", goal:"Quattro uscite a settimana, lungo fino a 25 km, primi blocchi a ritmo maratona e salite."},
-  {id:"b7", name:"Specifico maratona", start:"2027-04-26", end:"2027-05-23", color:"#9333ea", goal:"Lunghi fino a 32 km con tratti a ritmo maratona, prove di gel e ristori, percorsi ondulati."},
-  {id:"b8", name:"Picco e maratona",   start:"2027-05-24", end:"2027-06-06", color:"#e11d48", goal:"Due settimane di scarico e la maratona: Arctic Run, sabato 5 giugno."},
+  {id:"b6", name:"Base maratona",      start:"2027-03-22", end:"2027-04-25", color:"#0891b2", goal:"Quattro uscite fisse più una facoltativa, lungo fino a 28 km con fino a 12 km a ritmo maratona, salite."},
+  {id:"b7", name:"Specifico maratona", start:"2027-04-26", end:"2027-05-16", color:"#9333ea", goal:"Il cuore della preparazione: 30 km con 14 a ritmo maratona, poi 32 km con 20 a ritmo maratona, gel e ristori, percorsi ondulati."},
+  {id:"b8", name:"Picco e maratona",   start:"2027-05-17", end:"2027-06-06", color:"#e11d48", goal:"Tre settimane di scarico progressivo e la maratona: Arctic Run, sabato 5 giugno."},
 ];
 const SEED_EVENTS = [
   {id:"e1", date:"2026-12-13", kind:"test", title:"Test 5 km", notes:"Ricalibra ritmi e stime"},
@@ -599,7 +617,7 @@ const SEED_EVENTS = [
   {id:"e3", date:"2027-03-06", kind:"gara", title:"Mezza maratona (Locarno 6/3 o Stresa 7/3)", notes:"Obiettivo sotto 1h45 · cambia nome e data quando ti iscrivi"},
 ];
 
-const DEFAULT_STATE = {version:2, plan2:true, plan3:true, program:SEED_PROGRAM, events:SEED_EVENTS, blocks:SEED_BLOCKS, log:[], settings:{hrMax:199, hrRest:57}};
+const DEFAULT_STATE = {version:2, plan2:true, plan3:true, plan4:true, program:SEED_PROGRAM, events:SEED_EVENTS, blocks:SEED_BLOCKS, log:[], settings:{hrMax:199, hrRest:57}};
 const KEY = "corsa-app-v1";
 
 /* ============ SALVATAGGIO ============ */
@@ -645,7 +663,18 @@ function migrate(){
       S.program.filter(p => p.start >= "2027-03-08" && !S.log.some(l=>l.programId===p.id)).forEach(p => ["plan","pace"].forEach(f => {
         let x = p[f] || ""; keys.forEach((k,i) => [R, RB].forEach(o => { x = x.split(o[k]).join("§"+i+"§"); })); keys.forEach((k,i) => { x = x.split("§"+i+"§").join(nv[k]); }); p[f] = x; })); }
     S.plan3 = true; save();
-  }   // cicli del programma (modificabili in futuro)      // bilancio settimanale: { "2026-11-16": {feel, note} }
+  }
+  // v40: piano più impegnativo dal 28 dicembre (le corse fatte e le settimane passate restano)
+  if(!S.plan4){
+    const CUT = "2026-12-28", linked = new Set(S.log.map(l=>l.programId).filter(Boolean));
+    S.program = S.program.filter(p => p.start < CUT || linked.has(p.id));
+    SEED_PROGRAM.filter(p => p.start >= CUT && !S.program.some(x=>x.id===p.id)).forEach(p => S.program.push(structuredClone(p)));
+    S.program.sort((a,b)=>a.start.localeCompare(b.start));
+    SEED_BLOCKS.forEach(b => { const i = S.blocks.findIndex(x=>x.id===b.id); if(i>=0 && ["b6","b7","b8"].includes(b.id)) S.blocks[i] = structuredClone(b); });
+    if(S.paces?.v) S.program.filter(p => p.start >= CUT && !linked.has(p.id)).forEach(p => { rewritePaces(p, [R, RB], S.paces.v); p.sh = 0; });
+    S.plan4 = true; save();
+  }
+  syncProgression();   // cicli del programma (modificabili in futuro)      // bilancio settimanale: { "2026-11-16": {feel, note} }
   // vecchio formato "anca durante / giorno dopo" → elenco dolori
   S.log.forEach(l => {
     if(!l.pains){ l.pains = (l.hipDuring!=null && l.hipDuring!=="") ? [{part:"Anca", level:+l.hipDuring, next: l.hipAfter==null||l.hipAfter===""?null:+l.hipAfter}] : []; }
@@ -1075,7 +1104,7 @@ function pacesHtml(){
     ["Ripetute",R.V,"Sopra la soglia, per 3–5 min alla volta. Alzano il tetto (VO₂max) e rendono la soglia più facile."],
     ["Allunghi (20″)",STRIDE,"Accelerazione progressiva, veloce ma sciolta, mai uno sprint. Recupero 1′ camminando."],
     ["Jogging di recupero","7:00/km o più lento","Corsa lentissima tra le ripetute. Camminare 20–30″ va bene se sei in affanno."]];
-  return `<h2>I tuoi ritmi</h2><div class="small muted" style="margin:-6px 4px 8px">${sp?(sp.kind==="adj" ? `Aggiornati il ${dayLabel(sp.from)}: ${esc(sp.src)}. Il prossimo test li ricalcola da capo.` : `Calcolati dal test del ${dayLabel(sp.from)} (${esc(sp.src)}).`):base?"Blocco base: 10″/km più lenti dei ritmi da 10 km in 48′, fino al test 5 km del 13 dicembre. Dopo il test il coach ti propone i ritmi nuovi.":"Da un 10 km ~48′. Dopo il test 5 km il coach ti propone di ricalcolarli."}</div>
+  return `<h2>I tuoi ritmi</h2><div class="small muted" style="margin:-6px 4px 8px">${sp?(sp.kind==="adj" ? `Aggiornati il ${dayLabel(sp.from)}: ${esc(sp.src)}. Il prossimo test li ricalcola da capo.` : `Calcolati dal test del ${dayLabel(sp.from)} (${esc(sp.src)}).`) + ` <b>Progressione:</b> nelle sedute di qualità i ritmi diventano circa 1″/km più veloci ogni settimana (fino a ${PROG_MAX}″), il passo facile no.`:base?"Blocco base: 10″/km più lenti dei ritmi da 10 km in 48′, fino al test 5 km del 13 dicembre. Dopo il test il coach ti propone i ritmi nuovi.":"Da un 10 km ~48′. Dopo il test 5 km il coach ti propone di ricalcolarli."}</div>
     <div class="card">${rows.map(r=>`<div class="zone"><div class="sp"><b>${r[0]}</b><div class="small muted">${r[2]}</div></div><div class="r">${r[1]}</div></div>`).join("")}
     <div class="note" style="margin-top:8px">Regola d'oro: i facili facili, i duri duri. L'errore più comune è correre tutto a ritmo medio.</div></div>`;
 }
@@ -1109,7 +1138,7 @@ function renderOther(){
   <h2>Ripristino</h2>
   <div class="card"><div class="note">Ricarica il programma per la mezza (16 nov → 4 apr) e le date di test. Il diario delle corse non viene toccato.</div>
     <div class="actions"><button class="btn danger" id="resetProg">Ripristina programma iniziale</button></div></div>
-  <p class="small muted" style="text-align:center">Corsa · versione 39</p>`;
+  <p class="small muted" style="text-align:center">Corsa · versione 40</p>`;
   bindAiSettings();
   $("#exportJson").onclick = exportJson;
   $("#importJson").onclick = () => $("#importFile").click();
@@ -2045,19 +2074,37 @@ function nextWeekDraft(hipOk){
 }
 
 // Sostituisce i vecchi ritmi con i nuovi nelle sedute future non ancora fatte
+// Riscrive i passi di una seduta: dai ritmi «da» (con lo spostamento già applicato) ai ritmi «a»
+function rewritePaces(p, froms, to){
+  const keys = ["F","M","RM","S","V"];
+  ["plan","pace"].forEach(f => { let x = p[f] || "";
+    keys.forEach((k,i) => froms.forEach(o => { if(o[k]) x = x.split(o[k]).join("§"+i+"§"); }));
+    keys.forEach((k,i) => { x = x.split("§"+i+"§").join(to[k]); });
+    p[f] = x; });
+}
 function applyPaces(nv, src){
-  const olds = [R, RB, S.paces?.v].filter(Boolean), keys = ["F","M","RM","S","V"], now = mondayOf(today());
+  const now = mondayOf(today());
   S.program.forEach(p => { if(p.start < now || logFor(p.id)) return;
-    ["plan","pace"].forEach(f => { let x = p[f] || "";
-      keys.forEach((k,i) => olds.forEach(o => { x = x.split(o[k]).join("§"+i+"§"); }));
-      keys.forEach((k,i) => { x = x.split("§"+i+"§").join(nv[k]); });
-      p[f] = x; }); });
+    const sh = p.sh || 0; rewritePaces(p, [R, RB, S.paces?.v].filter(Boolean).map(o => shiftQ(o, sh)), nv); p.sh = 0; });
   S.paces = {v:nv, from:src.date, fromLog:src.logId, src:src.label, kind:src.kind||"test"};
   if(src.kind!=="adj" && src.logId){ S.pacesDone ??= []; S.pacesDone.push(src.logId); }
+  syncProgression();
+}
+// Progressione: le sedute di qualità diventano ~1″/km più veloci ogni settimana dall'ultima taratura (max 12″).
+// Il passo facile non cambia. Il prossimo test (o un aggiustamento) ricalibra tutto.
+const PROG_MAX = 12;
+const progShift = (date, from) => -Math.min(PROG_MAX, Math.max(0, Math.floor((parseD(date)-parseD(from))/864e5/7)));
+function syncProgression(){
+  const base = S.paces?.v || R, from = S.paces?.from || BASE_END, now = mondayOf(today());
+  S.program.forEach(p => { if(p.start < now || p.start < BASE_END || logFor(p.id)) return;
+    const want = p.start >= from ? progShift(p.start, from) : 0, sh = p.sh || 0;
+    if(want === sh) return;
+    rewritePaces(p, [shiftQ(base, sh)], shiftQ(base, want)); p.sh = want; });
 }
 // Sposta tutte le fasce di «d» secondi/km (negativo = più veloce)
 const shiftRange = (str, d) => str.replace(/(\d+):(\d\d)/g, (_, m, ss) => fmtPace(+m*60 + +ss + d));
 const shiftPaces = (v, d) => Object.fromEntries(Object.entries(v).map(([k,x]) => [k, shiftRange(x, d)]));
+const shiftQ = (v, d) => d ? Object.fromEntries(Object.entries(v).map(([k,x]) => [k, k==="F" ? x : shiftRange(x, d)])) : v;   // solo i ritmi di qualità
 const rangeOf = str => { const m = String(str||"").match(/(\d+):(\d\d)\s*[–-]\s*(\d+):(\d\d)/); return m ? [+m[1]*60 + +m[2], +m[3]*60 + +m[4]] : null; };
 // Aggiustamento intermedio dei ritmi (tra un test e l'altro): {d, why} oppure null
 function paceAdjustment(){
