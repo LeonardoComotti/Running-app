@@ -228,6 +228,11 @@
   .wkdays div.sel{color:var(--ink)} .wkdays div.sel i{box-shadow:0 0 0 2px var(--bg), 0 0 0 4px var(--kc)}
   .steps{margin-top:8px;display:flex;flex-direction:column;gap:6px}
   .step{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;background:var(--card2);border-left:4px solid var(--sc)}
+  .step .lv{display:flex;gap:2px;align-items:flex-end;flex:none;margin-top:4px}
+  .step .lv i{display:block;width:4px;border-radius:2px;background:var(--line)}
+  .step .lv i:nth-child(1){height:6px}.step .lv i:nth-child(2){height:9px}.step .lv i:nth-child(3){height:12px}.step .lv i:nth-child(4){height:15px}.step .lv i:nth-child(5){height:18px}
+  .step .lv i.on{background:var(--sc)}
+  .steps.compact{gap:4px;margin-top:6px}.steps.compact .step{padding:6px 8px}.steps.compact .step b{font-size:14px}.steps.compact .sn{width:19px;height:19px;font-size:11px}
   .step .sn{flex:none;width:22px;height:22px;border-radius:50%;background:var(--sc);color:#0b0d10;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;margin-top:1px}
   .lastrun{display:flex;gap:12px;align-items:center;cursor:pointer}
   .lastrun .ic{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;background:color-mix(in srgb, var(--kc) 22%, var(--card2));flex:none}
@@ -837,7 +842,10 @@ function goToNext(){
   if(el) requestAnimationFrame(() => el.scrollIntoView({block:"start"})); else scrollTo(0,0);
 }
 /* ===== Il programma di una seduta, passo per passo ===== */
-const INT = {F:{n:"facile", c:"#34d399"}, M:{n:"ritmo maratona/medio", c:"#5b9dff"}, RM:{n:"ritmo mezza", c:"#a78bfa"}, S:{n:"soglia", c:"#ff8a3d"}, V:{n:"veloce", c:"#ff4d5e"}, X:{n:"sforzo", c:"#facc15"}, R:{n:"recupero", c:"#64748b"}, N:{n:"consiglio", c:"#64748b"}};
+// Intensità dei passaggi: colori diversi da quelli dei tipi di seduta, più un livello da 1 a 5
+const INT = {R:{n:"recupero", c:"#7b8798", lv:0}, F:{n:"facile", c:"#94b8d8", lv:1}, M:{n:"ritmo maratona/medio", c:"#2dd4bf", lv:2}, RM:{n:"ritmo mezza", c:"#c084fc", lv:3},
+  S:{n:"soglia", c:"#fde047", lv:4}, V:{n:"veloce", c:"#f472b6", lv:5}, X:{n:"sforzo", c:"#c6f24e", lv:5}, N:{n:"consiglio", c:"#7b8798", lv:0}};
+const lvBars = lv => lv ? `<span class="lv">${[1,2,3,4,5].map(i=>`<i class="${i<=lv?"on":""}"></i>`).join("")}</span>` : "";
 function stepsOf(p){
   const P = paces(p.start), race = /maratona|^test/i.test(p.session);
   let note = null, txt = (p.plan||"").replace(/\s*\((martedì|mercoledì|giovedì|venerdì|sabato|domenica)[^)]*\)/gi,"").replace(/^(lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica)\s+\d+:\s*/i,"");
@@ -867,10 +875,13 @@ function stepsOf(p){
     return {k, t, pace};
   })};
 }
+function stepsList(steps, compact){
+  return `<div class="steps ${compact?"compact":""}">${steps.map((x,i)=>`<div class="step" style="--sc:${INT[x.k].c}"><span class="sn">${i+1}</span><div class="sp"><b>${esc(x.t)}</b><div class="small muted">${esc(INT[x.k].n)}${x.pace?` · <span style="color:var(--ink)">${esc(x.pace)}</span>`:""}</div></div>${lvBars(INT[x.k].lv)}</div>`).join("")}</div>`;
+}
 function stepsHtml(p){
   const {head, note, steps} = stepsOf(p);
   return `<div class="card"><div class="row"><b class="sp">Il programma della seduta</b>${head?`<span class="small muted">${esc(head)}</span>`:""}</div>
-    <div class="steps">${steps.map((x,i)=>`<div class="step" style="--sc:${INT[x.k].c}"><span class="sn">${i+1}</span><div class="sp"><b>${esc(x.t)}</b><div class="small muted">${esc(INT[x.k].n)}${x.pace?` · <span style="color:var(--ink)">${esc(x.pace)}</span>`:""}</div></div></div>`).join("")}</div>
+    ${stepsList(steps)}
     ${note?`<div class="small muted" style="margin-top:8px">📝 ${esc(note)}</div>`:""}${p.hr?`<div class="small muted" style="margin-top:8px">❤️ FC: ${esc(p.hr)}</div>`:""}${p.hipGated?`<div class="small muted" style="margin-top:4px">⚠️ Solo se non hai dolori: altrimenti corsa facile.</div>`:""}</div>`;
 }
 let todaySel = null;   // seduta scelta nella scheda Oggi (altrimenti: la prossima)
@@ -891,7 +902,7 @@ function renderToday(){
   const nx0 = nextSession(), nx = (todaySel && S.program.find(p=>p.id===todaySel)) || nx0, isSel = nx && nx!==nx0, done = nx ? logFor(nx.id) : null;
   if(nx){
     const k = sessKind(nx), rg = (nx.pace||"").match(/\d+:\d\d\s*[–-]\s*\d+:\d\d/), km = plannedKm(nx);
-    h += `<div class="hero" style="--kc:${k.c}"><div class="row" style="justify-content:space-between;gap:8px"><div class="kick">${k.i} ${done ? "Fatta ✓" : isSel ? "Seduta scelta" : "Prossima corsa"} · ${k.n}</div><span class="when">${nx.start===wk ? "questa settimana" : nx.start===addDays(wk,7) ? "sett. prossima" : "dal "+dayLabel(nx.start)}</span></div><h3>${esc(nx.session)}</h3><div class="plan">${esc(nx.plan)}</div>
+    h += `<div class="hero" style="--kc:${k.c}"><div class="row" style="justify-content:space-between;gap:8px"><div class="kick">${k.i} ${done ? "Fatta ✓" : isSel ? "Seduta scelta" : "Prossima corsa"} · ${k.n}</div><span class="when">${nx.start===wk ? "questa settimana" : nx.start===addDays(wk,7) ? "sett. prossima" : "dal "+dayLabel(nx.start)}</span></div><h3 style="margin-bottom:12px">${esc(nx.session)}</h3>
       <div class="big"><div><b>${esc(nx.duration||"–")}</b><span>durata</span></div><div><b>${rg ? rg[0].replace(/\s/g,"") : "–"}</b><span>passo /km</span></div>${km?`<div><b>~${dec1(km)}</b><span>km</span></div>`:""}</div>${nx.hr?`<div class="small muted" style="margin:-6px 0 14px">❤️ FC: <b style="color:var(--ink)">${esc(nx.hr)}</b></div>`:""}
       <div class="row">${done ? `<button class="btn primary" data-trun="${done.id}" style="flex:1">Vedi la corsa</button>` : `<button class="btn primary" data-tlog="${nx.id}" style="flex:1">✓ Registra questa corsa</button>`}${isSel?`<button class="btn" data-tsel="">← Prossima</button>`:`<button class="btn" data-goprog>Programma</button>`}</div></div>`;
     h += stepsHtml(nx);
@@ -977,8 +988,8 @@ function renderProgram(){
         ${p.optional?'<span class="pill">facoltativa</span>':""}
         ${p.hipGated?'<span class="pill warn" title="Solo se non hai dolori">se ok*</span>':""}
         ${l?'<span class="pill done">✓ fatto</span>':""}</div>
-        <div class="plan">${esc(p.plan)}</div>
-        <div class="meta"><span>Durata <b>${esc(p.duration)||"–"}</b></span><span>Passo <b>${esc(p.pace)||"–"}</b></span><span>FC <b>${esc(p.hr)||"–"}</b></span></div>
+        ${stepsList(stepsOf(p).steps, true)}
+        <div class="meta" style="margin-top:6px"><span>Durata <b>${esc(p.duration)||"–"}</b></span>${plannedKm(p)?`<span>~<b>${(plannedKm(p)).toFixed(1).replace(".",",")} km</b></span>`:""}<span>FC <b>${esc(p.hr)||"–"}</b></span></div>
         ${l?`<div class="meta" style="margin-top:6px"><span>Fatto ${dayLabel(l.date)}</span><span><b>${l.km||"–"} km</b></span><span><b>${fmtDur(totalSec(l))}</b></span>${l.km&&totalSec(l)?`<span><b>${pace(totalSec(l),l.km)}</b></span>`:""}</div>`:""}
         <div class="actions">${l?`<button class="btn" data-run="${l.id}">Vedi corsa${l.track?" 📈":""}</button>`:`<button class="btn primary" data-do="${p.id}">Registra</button>`}
         <button class="btn ghost" data-editprog="${p.id}">Cambia il piano</button></div>
@@ -1138,7 +1149,7 @@ function renderOther(){
   <h2>Ripristino</h2>
   <div class="card"><div class="note">Ricarica il programma per la mezza (16 nov → 4 apr) e le date di test. Il diario delle corse non viene toccato.</div>
     <div class="actions"><button class="btn danger" id="resetProg">Ripristina programma iniziale</button></div></div>
-  <p class="small muted" style="text-align:center">Corsa · versione 40</p>`;
+  <p class="small muted" style="text-align:center">Corsa · versione 41</p>`;
   bindAiSettings();
   $("#exportJson").onclick = exportJson;
   $("#importJson").onclick = () => $("#importFile").click();
