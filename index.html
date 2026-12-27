@@ -925,12 +925,13 @@ function renderToday(){
   // --- stima e forma
   const est = bestEstimate(21.0975), ee = est ? null : easyEstimate(), estSec = est ? est.sec : ee ? riegel({km:5, sec:ee.sec5}, 21.0975) : null;
   const g1 = S.goals.find(g=>g.id==="g1"), target = g1?.sec || 6300;
-  const effRuns = S.log.filter(l=>isEasyLog(l) && (+l.km)>=4 && totalSec(l) && +l.hrAvg>0).sort((a,b)=>a.date.localeCompare(b.date));
+  const effAll = S.log.filter(l=>isEasyLog(l) && (+l.km)>=4 && totalSec(l) && +l.hrAvg>0).sort((a,b)=>a.date.localeCompare(b.date));
+  const effSrc = effAll.filter(l=>hrGroup(l)==="fascia").length >= 4 ? "fascia" : "polso", effRuns = effAll.filter(l=>hrGroup(l)===effSrc);
   const tr = effRuns.length >= 4 ? trendOf(effRuns.map(l=>({date:l.date, v:(l.km*1000/(totalSec(l)/60))/l.hrAvg}))) : null;
   h += `<div class="tiles"><div class="tile ${estSec && estSec<=target ? "acc" : ""}"><div class="lab">Stima mezza</div><div class="num" style="font-size:28px">${estSec ? fmtTime(estSec) : "–"}</div>
       <div class="sub2">${est ? "da "+esc(est.src.label.split(":")[0]) : ee ? "indicativa, dalle corse facili" : "serve un test"}<br>obiettivo ${fmtTime(target)}</div></div>
     <div class="tile"><div class="lab">Efficienza aerobica</div><div class="num" style="font-size:28px;color:${tr ? (tr.delta>=0 ? "var(--done)" : "var(--warn)") : "var(--ink)"}">${tr ? sgn(tr.delta/tr.first*100, v=>dec1(v))+"%" : "–"}</div>
-      <div class="sub2">${tr ? `metri per battito nelle corse facili, dal ${dayLabel(effRuns[0].date)}` : "servono 4 corse facili con FC"}</div></div></div>`;
+      <div class="sub2">${tr ? `metri per battito, FC da ${effSrc}, dal ${dayLabel(effRuns[0].date)}` : "servono 4 corse facili con la stessa fonte FC"}</div></div></div>`;
   // --- km delle ultime settimane (+ 2 previste)
   const weeks = [-5,-4,-3,-2,-1,0,1,2].map(i => addDays(wk, 7*i)), vals = weeks.map(w => w<=wk ? weekStats(w).km : sessionsOfWeek(w).filter(p=>!p.optional).reduce((a,p)=>a+plannedKm(p),0));
   const mx = Math.max(10, ...vals);
@@ -1149,7 +1150,7 @@ function renderOther(){
   <h2>Ripristino</h2>
   <div class="card"><div class="note">Ricarica il programma per la mezza (16 nov → 4 apr) e le date di test. Il diario delle corse non viene toccato.</div>
     <div class="actions"><button class="btn danger" id="resetProg">Ripristina programma iniziale</button></div></div>
-  <p class="small muted" style="text-align:center">Corsa · versione 41</p>`;
+  <p class="small muted" style="text-align:center">Corsa · versione 42</p>`;
   bindAiSettings();
   $("#exportJson").onclick = exportJson;
   $("#importJson").onclick = () => $("#importFile").click();
@@ -1869,7 +1870,11 @@ function trendOf(pts){
   return {at: x => a0 + slope*x, span, first: a0, last: a0 + slope*span, delta: slope*span};
 }
 const sgn = (v, f) => (v>0?"+":v<0?"−":"±") + f(Math.abs(v));
-function timeChart({title, pts, fmt, invert, color, ref, refLabel, explain}){
+// Fonte della FC: fascia e polso misurano diversamente, quindi nei grafici restano separate
+const HRG = {fascia:{n:"❤️ fascia", c:"var(--accent)"}, polso:{n:"⌚ polso", c:"#8fa3bb"}};
+const hrGroup = l => l.hrSrc==="fascia" ? "fascia" : "polso";
+function timeChart({title, pts, fmt, invert, color, ref, refLabel, explain, groups}){
+  if(groups) return groupChart({title, pts, fmt, invert, ref, refLabel, explain, groups});
   const wrap = (svg, legend, txt) => `<div class="card chart"><b>${title}</b>${legend?`<div class="lg">${legend}</div>`:""}${svg}<div class="cap">${svg?"Tocca un punto per i dettagli.":""}</div><div class="small muted" style="margin-top:2px">${txt}</div></div>`;
   if(pts.length < 2) return wrap("", "", "Servono almeno 2 corse con questi dati.");
   const {w,l,r,t} = CH, h = 160, b = 22, iw = w-l-r-4, ih = h-t-b;
@@ -1888,6 +1893,33 @@ function timeChart({title, pts, fmt, invert, color, ref, refLabel, explain}){
   const legend = tr && pts.length >= 4 ? `<span><i style="background:${color}"></i>uscite</span><span><i style="height:0;border-top:2px dashed ${color};border-radius:0"></i>tendenza</span>` : "";
   return wrap(`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}">${g}</svg>`, legend, typeof explain==="function" ? explain(pts.length>=4 ? tr : null) : explain);
 }
+// Come timeChart ma con una serie e una retta di tendenza per ogni gruppo (es. fascia / polso)
+function groupChart({title, pts, fmt, invert, ref, refLabel, explain, groups}){
+  const keys = Object.keys(groups).filter(k => pts.some(p=>p.g===k));
+  const by = Object.fromEntries(keys.map(k => [k, pts.filter(p=>p.g===k)]));
+  const trs = Object.fromEntries(keys.map(k => [k, by[k].length>=3 ? trendOf(by[k]) : null]));
+  const txt = typeof explain==="function" ? explain(trs, by) : explain;
+  if(pts.length < 2) return `<div class="card chart"><b>${title}</b><div class="small muted" style="margin-top:6px">Servono almeno 2 corse con questi dati.</div></div>`;
+  const {w,l,r,t} = CH, h = 170, b = 22, iw = w-l-r-4, ih = h-t-b;
+  const d0 = parseD(pts[0].date), span = Math.max(1, (parseD(pts[pts.length-1].date)-d0)/864e5);
+  const X = d => l + 4 + (parseD(d)-d0)/864e5/span*iw;
+  const vs = pts.map(p=>p.v).concat(ref!=null ? [ref] : []);
+  let lo = Math.min(...vs), hi = Math.max(...vs); const pad = (hi-lo)*0.12 || Math.abs(hi)*0.05 || 1; lo -= pad; hi += pad;
+  const Y = v => invert ? t + (v-lo)/(hi-lo)*ih : t + ih - (v-lo)/(hi-lo)*ih;
+  let g = [lo+pad, (lo+hi)/2, hi-pad].map(v=>`<line class="grid" x1="${l}" x2="${w-r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${l-4}" y="${Y(v)+3}" text-anchor="end">${fmt(v)}</text>`).join("");
+  if(ref!=null) g += `<line x1="${l}" x2="${w-r}" y1="${Y(ref)}" y2="${Y(ref)}" stroke="var(--muted)" stroke-dasharray="4 3"/><text x="${w-r}" y="${Y(ref)-4}" text-anchor="end">${refLabel}</text>`;
+  keys.forEach(k => { const c = groups[k].c, ps = by[k], tr = trs[k];
+    if(tr){ const a = ps[0], z = ps[ps.length-1], dx = x => (parseD(x)-parseD(a.date))/864e5;
+      g += `<line x1="${X(a.date)}" y1="${Y(tr.at(0))}" x2="${X(z.date)}" y2="${Y(tr.at(dx(z.date)))}" stroke="${c}" stroke-width="2.5" stroke-dasharray="7 5" opacity=".8"/>`; }
+    if(ps.length > 1) g += `<polyline points="${ps.map(p=>`${X(p.date).toFixed(1)},${Y(p.v).toFixed(1)}`).join(" ")}" fill="none" stroke="${c}" stroke-width="1.5" stroke-linejoin="round" opacity=".35"/>`; });
+  pts.forEach(p => { const c = groups[p.g].c, hollow = p.g==="polso";
+    g += `<circle cx="${X(p.date)}" cy="${Y(p.v)}" r="4" fill="${hollow?"var(--card)":c}" stroke="${hollow?c:"var(--card)"}" stroke-width="2"/><circle cx="${X(p.date)}" cy="${Y(p.v)}" r="14" fill="transparent" data-tip="${esc(groups[p.g].n+" · "+p.tip)}"/>`; });
+  g += `<text x="${l+4}" y="${h-6}">${dayLabel(pts[0].date)}</text><text x="${w-r}" y="${h-6}" text-anchor="end">${dayLabel(pts[pts.length-1].date)}</text>`;
+  const legend = keys.map(k => `<span><i style="${k==="polso"?`background:var(--card);border:2px solid ${groups[k].c}`:`background:${groups[k].c}`}"></i>${groups[k].n} (${by[k].length})</span>`).join("") + (keys.some(k=>trs[k]) ? `<span><i style="height:0;border-top:2px dashed var(--muted);border-radius:0"></i>tendenza</span>` : "");
+  return `<div class="card chart"><b>${title}</b><div class="lg">${legend}</div><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}">${g}</svg><div class="cap">Tocca un punto per i dettagli. Le tendenze di fascia e polso sono separate: i due sensori misurano diversamente.</div><div class="small muted" style="margin-top:2px">${txt}</div></div>`;
+}
+// Testo della tendenza per gruppo
+const trendText = (trs, by, f) => Object.keys(trs).map(k => trs[k] ? `${HRG[k].n}: <b>${f(trs[k])}</b>` : by[k].length ? `${HRG[k].n}: servono 3 corse (ora ${by[k].length})` : "").filter(Boolean).join(" · ");
 function chartKmWeeks(){
   const now = mondayOf(today()), weeks = Array.from({length:12}, (_,i)=>addDays(now, -7*(11-i)));
   const data = weeks.map(w => ({w, km: S.log.filter(l=>l.date>=w && l.date<=addDays(w,6)).reduce((a,l)=>a+(+l.km||0),0)}));
@@ -1971,13 +2003,13 @@ function perfChartsHtml(){
   const tipOf = l => `${dayLabel(l.date)} · ${dec(+l.km,1)} km a ${fmtPace(totalSec(l)/l.km)}/km${l.hrAvg?" · FC "+l.hrAvg:""}`;
   // 1) Efficienza: metri per battito
   h += timeChart({title:"Efficienza aerobica (metri per battito)", color:"var(--accent)", fmt:v=>dec(v,2),
-    pts: withHr.map(l => { const v = (l.km*1000/(totalSec(l)/60))/l.hrAvg; return {date:l.date, v, tip:`${tipOf(l)} → ${dec(v,2)} m/battito`}; }),
-    explain: tr => `Quanti metri fai per ogni battito del cuore. Più in alto = più strada con la stessa fatica: è il segnale più pulito che la base aerobica cresce.${tr?` Tendenza: <b>${sgn(tr.delta/tr.first*100, v=>dec(v,1))}%</b> dal ${dayLabel(withHr[0].date)}.`:""}`});
+    groups: HRG, pts: withHr.map(l => { const v = (l.km*1000/(totalSec(l)/60))/l.hrAvg; return {date:l.date, g:hrGroup(l), v, tip:`${tipOf(l)} → ${dec(v,2)} m/battito`}; }),
+    explain: (trs, by) => `Quanti metri fai per ogni battito del cuore. Più in alto = più strada con la stessa fatica: è il segnale più pulito che la base aerobica cresce. Il polso di solito segna qualche battito in più, quindi i suoi punti stanno più in basso: conta la pendenza di ciascuna retta, non il confronto tra le due.${trendText(trs, by, tr=>sgn(tr.delta/tr.first*100, v=>dec(v,1))+"%")?"<br>Tendenza · "+trendText(trs, by, tr=>sgn(tr.delta/tr.first*100, v=>dec(v,1))+"%"):""}`});
   // 2) FC media
   const z2 = zones()[1].hi;
   h += timeChart({title:"FC media nelle corse facili (bpm)", color:COL.hr, fmt:v=>Math.round(v), ref:z2, refLabel:`fine Z2 · ${z2}`,
-    pts: withHr.map(l => ({date:l.date, v:+l.hrAvg, tip:tipOf(l)})),
-    explain: tr => `Guardala insieme al passo qui sotto: FC che scende a passo simile vuol dire che sei più in forma.${tr?` Tendenza: <b>${sgn(tr.delta, v=>Math.round(v))} bpm</b>.`:""}`});
+    groups: HRG, pts: withHr.map(l => ({date:l.date, g:hrGroup(l), v:+l.hrAvg, tip:tipOf(l)})),
+    explain: (trs, by) => `Guardala insieme al passo qui sotto: FC che scende a passo simile vuol dire che sei più in forma.${trendText(trs, by, tr=>sgn(tr.delta, v=>Math.round(v))+" bpm")?"<br>Tendenza · "+trendText(trs, by, tr=>sgn(tr.delta, v=>Math.round(v))+" bpm"):""}`});
   // 3) Passo medio
   h += timeChart({title:"Passo medio nelle corse facili (min/km)", color:COL.pace, fmt:fmtPace, invert:true,
     pts: easy.map(l => ({date:l.date, v:totalSec(l)/l.km, tip:tipOf(l)})),
