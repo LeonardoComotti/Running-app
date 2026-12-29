@@ -1150,7 +1150,7 @@ function renderOther(){
   <h2>Ripristino</h2>
   <div class="card"><div class="note">Ricarica il programma per la mezza (16 nov → 4 apr) e le date di test. Il diario delle corse non viene toccato.</div>
     <div class="actions"><button class="btn danger" id="resetProg">Ripristina programma iniziale</button></div></div>
-  <p class="small muted" style="text-align:center">Corsa · versione 42</p>`;
+  <p class="small muted" style="text-align:center">Corsa · versione 43</p>`;
   bindAiSettings();
   $("#exportJson").onclick = exportJson;
   $("#importJson").onclick = () => $("#importFile").click();
@@ -1920,6 +1920,53 @@ function groupChart({title, pts, fmt, invert, ref, refLabel, explain, groups}){
 }
 // Testo della tendenza per gruppo
 const trendText = (trs, by, f) => Object.keys(trs).map(k => trs[k] ? `${HRG[k].n}: <b>${f(trs[k])}</b>` : by[k].length ? `${HRG[k].n}: servono 3 corse (ora ${by[k].length})` : "").filter(Boolean).join(" · ");
+// Tipo di una corsa fatta: dalla seduta collegata, altrimenti dal tipo scritto
+function logKind(l){
+  const p = S.program.find(x=>x.id===l.programId); if(p) return sessKind(p);
+  const t = l.type||"";
+  return /test|gara/i.test(t) ? KINDS.test : /lungo/i.test(t) ? KINDS.lungo : /qualit|ripetut|soglia|fartlek|medio/i.test(t) ? KINDS.qualita : KINDS.facile;
+}
+// FC media contro passo: ogni corsa è un punto; per le ripetute uso solo la parte veloce
+function chartHrPace(){
+  const DAYS = 120, from = addDays(today(), -DAYS);
+  const pts = S.log.filter(l => l.date>=from && +l.km>=2 && totalSec(l) && +l.hrAvg>0).map(l => {
+    let pace = totalSec(l)/l.km, hr = +l.hrAvg, part = "";
+    const f = l.track ? focusOf(l) : null;
+    if(f && f.kind==="reps" && f.pace && f.hr){ pace = f.pace; hr = f.hr; part = " · solo le ripetute"; }
+    return {l, pace, hr, part, k:logKind(l), g:hrGroup(l)};
+  }).filter(x => x.pace>180 && x.pace<600).sort((a,b)=>a.l.date.localeCompare(b.l.date));
+  const head = `<div class="card chart"><b>Battiti e passo, corsa per corsa</b>`;
+  if(pts.length < 3) return head + `<div class="small muted" style="margin-top:6px">Servono almeno 3 corse degli ultimi ${DAYS} giorni con distanza, durata e FC.</div></div>`;
+  const {w,l:L,r,t} = CH, h = 210, b = 26, iw = w-L-r-8, ih = h-t-b;
+  let p0 = Math.min(...pts.map(x=>x.pace)), p1 = Math.max(...pts.map(x=>x.pace)); const pp = Math.max(8,(p1-p0)*0.08); p0 -= pp; p1 += pp;
+  let h0 = Math.min(...pts.map(x=>x.hr)), h1 = Math.max(...pts.map(x=>x.hr)); const hp = Math.max(3,(h1-h0)*0.1); h0 -= hp; h1 += hp;
+  const X = v => L + 4 + (p1-v)/(p1-p0)*iw, Y = v => t + ih - (v-h0)/(h1-h0)*ih;   // più a destra = più veloce
+  let g = "";
+  const hs = [h0+hp, (h0+h1)/2, h1-hp].map(Math.round);
+  hs.forEach(v => g += `<line class="grid" x1="${L}" x2="${w-r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-4}" y="${Y(v)+3}" text-anchor="end">${v}</text>`);
+  const step = (p1-p0) > 120 ? 30 : 15;
+  for(let v = Math.ceil(p0/step)*step; v <= p1; v += step) g += `<line class="grid" x1="${X(v)}" x2="${X(v)}" y1="${t}" y2="${t+ih}" opacity=".5"/><text x="${X(v)}" y="${h-10}" text-anchor="middle">${fmtPace(v)}</text>`;
+  g += `<text x="${w-r}" y="${h-1}" text-anchor="end" style="font-size:9px">più veloce →</text>`;
+  // Una retta per sensore: a parità di passo, se nel tempo i punti scendono sotto la retta stai migliorando
+  const fit = ps => { const n = ps.length; if(n < 4) return null; const mx = ps.reduce((a,x)=>a+x.pace,0)/n, my = ps.reduce((a,x)=>a+x.hr,0)/n;
+    const den = ps.reduce((a,x)=>a+(x.pace-mx)**2,0); if(den < 1) return null; const sl = ps.reduce((a,x)=>a+(x.pace-mx)*(x.hr-my),0)/den;
+    return {at: v => my + sl*(v-mx), lo: Math.min(...ps.map(x=>x.pace)), hi: Math.max(...ps.map(x=>x.pace)), sl}; };
+  const fits = {};
+  Object.keys(HRG).forEach(k => { const f = fit(pts.filter(x=>x.g===k)); fits[k] = f;
+    if(f) g += `<line x1="${X(f.hi)}" y1="${Y(f.at(f.hi))}" x2="${X(f.lo)}" y2="${Y(f.at(f.lo))}" stroke="${HRG[k].c}" stroke-width="2" stroke-dasharray="7 5" opacity=".7"/>`; });
+  const last = pts[pts.length-1].l.id, n = pts.length;
+  pts.forEach((x,i) => { const c = x.k.c, op = (0.35 + 0.65*(i+1)/n).toFixed(2), hollow = x.g==="polso", cx = X(x.pace), cy = Y(x.hr);
+    if(x.l.id===last) g += `<circle cx="${cx}" cy="${cy}" r="9" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+    g += `<circle cx="${cx}" cy="${cy}" r="5" fill="${hollow?"var(--card)":c}" stroke="${hollow?c:"var(--card)"}" stroke-width="${hollow?2.5:1.5}" opacity="${op}"/>`;
+    g += `<circle cx="${cx}" cy="${cy}" r="13" fill="transparent" data-tip="${esc(`${dayLabel(x.l.date)} · ${x.k.n} · ${dec1(+x.l.km)} km · ${fmtPace(x.pace)}/km · FC ${x.hr}${x.part} · ${HRG[x.g].n}`)}"/>`; });
+  const kinds = [...new Set(pts.map(x=>x.k))];
+  const legend = kinds.map(k => `<span><i style="background:${k.c}"></i>${k.n}</span>`).join("")
+    + `<span><i style="background:var(--muted)"></i>fascia</span><span><i style="background:var(--card);border:2px solid var(--muted)"></i>polso</span>`;
+  const fs = Object.keys(fits).filter(k=>fits[k]).map(k => `${HRG[k].n}: circa <b>${Math.abs(fits[k].sl*10).toFixed(1).replace(".",",")} battiti ogni 10″/km</b>`).join(" · ");
+  return head + `<div class="lg">${legend}</div><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="FC media contro passo per ogni corsa">${g}</svg>
+    <div class="cap">Ultimi ${DAYS} giorni. I punti più chiari sono le corse più vecchie, quello cerchiato è l'ultima. Tocca un punto per i dettagli.</div>
+    <div class="small muted" style="margin-top:2px">Più a destra = più veloce, più in alto = cuore più impegnato. Per le ripetute conta solo la parte veloce. Le rette tratteggiate sono la tua "curva" con ciascun sensore: una corsa sotto la retta è andata meglio del solito (meno battiti a quel passo), sopra peggio (stanchezza, caldo, salita).</div></div>`;
+}
 function chartKmWeeks(){
   const now = mondayOf(today()), weeks = Array.from({length:12}, (_,i)=>addDays(now, -7*(11-i)));
   const data = weeks.map(w => ({w, km: S.log.filter(l=>l.date>=w && l.date<=addDays(w,6)).reduce((a,l)=>a+(+l.km||0),0)}));
@@ -2005,6 +2052,8 @@ function perfChartsHtml(){
   h += timeChart({title:"Efficienza aerobica (metri per battito)", color:"var(--accent)", fmt:v=>dec(v,2),
     groups: HRG, pts: withHr.map(l => { const v = (l.km*1000/(totalSec(l)/60))/l.hrAvg; return {date:l.date, g:hrGroup(l), v, tip:`${tipOf(l)} → ${dec(v,2)} m/battito`}; }),
     explain: (trs, by) => `Quanti metri fai per ogni battito del cuore. Più in alto = più strada con la stessa fatica: è il segnale più pulito che la base aerobica cresce. Il polso di solito segna qualche battito in più, quindi i suoi punti stanno più in basso: conta la pendenza di ciascuna retta, non il confronto tra le due.${trendText(trs, by, tr=>sgn(tr.delta/tr.first*100, v=>dec(v,1))+"%")?"<br>Tendenza · "+trendText(trs, by, tr=>sgn(tr.delta/tr.first*100, v=>dec(v,1))+"%"):""}`});
+  // 1b) FC contro passo
+  h += chartHrPace();
   // 2) FC media
   const z2 = zones()[1].hi;
   h += timeChart({title:"FC media nelle corse facili (bpm)", color:COL.hr, fmt:v=>Math.round(v), ref:z2, refLabel:`fine Z2 · ${z2}`,
