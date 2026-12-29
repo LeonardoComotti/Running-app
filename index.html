@@ -1162,7 +1162,7 @@ function renderOther(){
   <h2>Ripristino</h2>
   <div class="card"><div class="note">Ricarica il programma per la mezza (16 nov → 4 apr) e le date di test. Il diario delle corse non viene toccato.</div>
     <div class="actions"><button class="btn danger" id="resetProg">Ripristina programma iniziale</button></div></div>
-  <p class="small muted" style="text-align:center">Corsa · versione 44</p>`;
+  <p class="small muted" style="text-align:center">Corsa · versione 45</p>`;
   bindAiSettings();
   $("#exportJson").onclick = exportJson;
   $("#importJson").onclick = () => $("#importFile").click();
@@ -1907,7 +1907,7 @@ function timeChart({title, pts, fmt, invert, color, ref, refLabel, explain, grou
   return wrap(`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}">${g}</svg>`, legend, typeof explain==="function" ? explain(pts.length>=4 ? tr : null) : explain);
 }
 // Come timeChart ma con una serie e una retta di tendenza per ogni gruppo (es. fascia / polso)
-function groupChart({title, pts, fmt, invert, ref, refLabel, explain, groups}){
+function groupChart({title, pts, fmt, invert, ref, refLabel, explain, groups}, notSensor){
   const keys = Object.keys(groups).filter(k => pts.some(p=>p.g===k));
   const by = Object.fromEntries(keys.map(k => [k, pts.filter(p=>p.g===k)]));
   const trs = Object.fromEntries(keys.map(k => [k, by[k].length>=3 ? trendOf(by[k]) : null]));
@@ -1929,10 +1929,10 @@ function groupChart({title, pts, fmt, invert, ref, refLabel, explain, groups}){
     g += `<circle cx="${X(p.date)}" cy="${Y(p.v)}" r="4" fill="${hollow?"var(--card)":c}" stroke="${hollow?c:"var(--card)"}" stroke-width="2"/><circle cx="${X(p.date)}" cy="${Y(p.v)}" r="14" fill="transparent" data-tip="${esc(groups[p.g].n+" · "+p.tip)}"/>`; });
   g += `<text x="${l+4}" y="${h-6}">${dayLabel(pts[0].date)}</text><text x="${w-r}" y="${h-6}" text-anchor="end">${dayLabel(pts[pts.length-1].date)}</text>`;
   const legend = keys.map(k => `<span><i style="${k==="polso"?`background:var(--card);border:2px solid ${groups[k].c}`:`background:${groups[k].c}`}"></i>${groups[k].n} (${by[k].length})</span>`).join("") + (keys.some(k=>trs[k]) ? `<span><i style="height:0;border-top:2px dashed var(--muted);border-radius:0"></i>tendenza</span>` : "");
-  return `<div class="card chart"><b>${title}</b><div class="lg">${legend}</div><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}">${g}</svg>${foot(txt.res, txt.how+" Fascia e polso hanno ciascuno la sua tendenza, perché i due sensori misurano diversamente. Tocca un punto per i dettagli.")}</div>`;
+  return `<div class="card chart"><b>${title}</b><div class="lg">${legend}</div><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}">${g}</svg>${foot(txt.res, txt.how+(notSensor?"":" Fascia e polso hanno ciascuno la sua tendenza, perché i due sensori misurano diversamente.")+" Tocca un punto per i dettagli.")}</div>`;
 }
 // Testo della tendenza per gruppo
-const trendText = (trs, by, f) => Object.keys(trs).map(k => trs[k] ? `${HRG[k].n}: <b>${f(trs[k])}</b>` : by[k].length ? `${HRG[k].n}: servono 3 corse (ora ${by[k].length})` : "").filter(Boolean).join(" · ");
+const trendText = (trs, by, f, G=HRG) => Object.keys(trs).map(k => trs[k] ? `${G[k].n}: <b>${f(trs[k])}</b>` : by[k].length ? `${G[k].n}: servono 3 sedute (ora ${by[k].length})` : "").filter(Boolean).join(" · ");
 // Tipo di una corsa fatta: dalla seduta collegata, altrimenti dal tipo scritto
 function logKind(l){
   const p = S.program.find(x=>x.id===l.programId); if(p) return sessKind(p);
@@ -1984,6 +1984,47 @@ function chartHrPace(){
   const res = d==null ? "" : `Ultima corsa (${dayLabel(last.l.date)}): ${Math.abs(d)<=2 ? "<b>nella tua media</b>" : d<0 ? `<b>${-d} battiti in meno</b> del solito a quel passo 👍` : `<b>${d} battiti in più</b> del solito a quel passo`}`;
   return head + `<div class="lg">${legend}</div><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="FC media contro passo per ogni corsa">${g}</svg>
     ${foot(res, `Ogni punto è una corsa degli ultimi ${DAYS} giorni: più a destra = più veloce, più in alto = più battiti. La linea tratteggiata è la tua media: un punto <b>sotto</b> la linea è una corsa andata meglio del solito (meno battiti a quel passo), uno <b>sopra</b> è andata peggio (stanchezza, caldo, salita). Se col tempo i punti nuovi stanno sotto, stai migliorando. Nelle ripetute conta solo la parte veloce. Quella cerchiata è l'ultima corsa; tocca un punto per i dettagli.`)}</div>`;
+}
+// Tempo nelle zone FC, settimana per settimana: facile (Z1–Z2), medio (Z3), intenso (Z4–Z5)
+function zoneSplit(l){
+  if(l.track?.hr){ const z = zones(), bands = z.map((b,i)=>({lo: i===0 ? 0 : b.lo, hi: i===z.length-1 ? 999 : z[i+1].lo}));
+    const a = timeInBands(l.track, l.track.hr, bands); return [a[0]+a[1], a[2], a[3]+a[4]]; }
+  if(l.hrZonesMin){ const m = l.hrZonesMin.map(x=>(+x||0)*60); return [m[0]+m[1], m[2], m[3]+m[4]]; }
+  return null;
+}
+function chartZoneWeeks(){
+  const now = mondayOf(today()), weeks = Array.from({length:8}, (_,i)=>addDays(now, -7*(7-i)));
+  const ZG = [{n:"facile (Z1–Z2)", c:"var(--z2)"}, {n:"medio (Z3)", c:"var(--z3)"}, {n:"intenso (Z4–Z5)", c:"var(--z5)"}];
+  const data = weeks.map(w => { const ls = S.log.filter(l=>l.date>=w && l.date<=addDays(w,6)), v = [0,0,0]; let n = 0, wr = 0;
+    ls.forEach(l => { const z = zoneSplit(l); if(!z) return; n++; if(hrGroup(l)==="polso") wr++; z.forEach((x,i)=>v[i]+=x); });
+    return {w, v, n, wr, tot: v[0]+v[1]+v[2]}; });
+  if(!data.some(d=>d.tot)) return `<div class="card chart"><b>Tempo nelle zone cardiache</b><div class="small muted" style="margin-top:6px">Servono corse importate dal file, con la FC.</div></div>`;
+  const max = niceMax(Math.max(60, ...data.map(d=>d.tot/60)));
+  const {w,h,l,r,t,b} = CH, iw = w-l-r, ih = h-t-b, bw = iw/data.length, y = v => t+ih-(v/max)*ih;
+  let g = [0,max/2,max].map(v=>`<line class="grid" x1="${l}" x2="${w-r}" y1="${y(v)}" y2="${y(v)}"/><text x="${l-4}" y="${y(v)+3}" text-anchor="end">${v}′</text>`).join("");
+  data.forEach((d,i) => { const x = l+i*bw+3, bwi = bw-6, cur = d.w===now; let acc = 0;
+    d.v.forEach((sec,k) => { const m = sec/60; if(m < 0.5) return; const y1 = y(acc+m), y0 = y(acc); acc += m;
+      g += `<rect x="${x}" y="${y1}" width="${bwi}" height="${Math.max(0.5, y0-y1-2)}" rx="3" fill="${ZG[k].c}" opacity="${cur?.6:1}"/>`; });
+    g += `<text x="${x+bwi/2}" y="${h-8}" text-anchor="middle" style="${cur?"font-weight:700;fill:var(--ink)":""}">${cur?"ora":parseD(d.w).getDate()+"/"+(parseD(d.w).getMonth()+1)}</text>`;
+    const pc = k => d.tot ? Math.round(d.v[k]/d.tot*100) : 0;
+    g += `<rect x="${l+i*bw}" y="${t}" width="${bw}" height="${ih+b}" fill="transparent" data-tip="${esc(`Sett. ${weekLabel(d.w)}${cur?" (in corso)":""}: ${d.tot?`facile ${Math.round(d.v[0]/60)}′ (${pc(0)}%) · medio ${Math.round(d.v[1]/60)}′ (${pc(1)}%) · intenso ${Math.round(d.v[2]/60)}′ (${pc(2)}%)${d.wr?` · ${d.wr} di ${d.n} corse col polso`:""}`:"nessuna corsa con la FC"}`)}"/>`; });
+  const last4 = data.slice(-4), T = last4.reduce((a,d)=>a+d.tot,0), E = last4.reduce((a,d)=>a+d.v[0],0), pE = T ? Math.round(E/T*100) : null;
+  const res = pE==null ? "" : `Ultime 4 settimane: <b>${pE}% facile</b> ${pE>=75 ? "· bene, la base è davvero facile 👍" : pE>=65 ? "· un po' sotto l'80% consigliato" : "· troppo poco: rallenta le corse facili"}`;
+  return `<div class="card chart"><b>Zone cardiache, minuti a settimana</b><div class="lg">${ZG.map(z=>`<span><i style="background:${z.c}"></i>${z.n}</span>`).join("")}</div>
+    <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Minuti per zona cardiaca a settimana">${g}</svg>
+    ${foot(res, "Circa l'80% del tempo dovrebbe essere facile (Z1–Z2): è quello che costruisce la base senza stancarti. Il resto sono le sedute di qualità. Se il verde cala e il giallo cresce, nei giorni facili stai andando troppo forte. Col sensore al polso le zone possono risultare un po' più alte del vero. Contano solo le corse importate dal file con la FC (o con i minuti per zona inseriti a mano). Tocca una settimana per i dettagli.")}</div>`;
+}
+// Passo medio delle ripetute, seduta per seduta, diviso per lunghezza della ripetuta
+const REPG = {brevi:{n:"brevi (fino a 2′30″)", c:"#f472b6"}, medie:{n:"medie (2′30″–7′)", c:"#fde047"}, lunghe:{n:"lunghe (oltre 7′)", c:"#2dd4bf"}};
+function chartReps(){
+  const pts = S.log.filter(l => l.track).map(l => { const iv = detectIntervals(l); if(!iv?.reps?.length || iv.reps.length < 2 || !iv.repPace) return null;
+    const ds = iv.reps.map(x => l.track.t[x.ib]-l.track.t[x.ia]).sort((a,b)=>a-b), md = ds[Math.floor(ds.length/2)];
+    const g = md <= 150 ? "brevi" : md <= 420 ? "medie" : "lunghe";
+    return {date:l.date, g, v:iv.repPace, tip:`${dayLabel(l.date)} · ${iv.reps.length} × ~${fmtMS(md)} a ${fmtPace(iv.repPace)}/km`}; }).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date));
+  if(pts.length < 2) return `<div class="card chart"><b>Passo delle ripetute</b><div class="small muted" style="margin-top:6px">Servono almeno 2 sedute di ripetute importate dal file dell'orologio.</div></div>`;
+  return groupChart({title:"Passo delle ripetute", pts, fmt:fmtPace, invert:true, groups:REPG,
+    explain:(trs, by) => ({res: trendText(trs, by, tr => Math.abs(tr.delta)<2 ? "stabile" : `${Math.round(Math.abs(tr.delta))}″/km più ${tr.delta<0?"veloce":"lento"}`, REPG),
+      how:"Ogni punto è una seduta di ripetute: il passo medio delle sole parti veloci, senza i recuperi. Più in alto = più veloce. Le ripetute sono divise per lunghezza, perché quelle brevi si corrono più forte: confronta i punti dello stesso colore. Il piano accelera i ritmi di circa 1″/km a settimana, quindi è normale vedere la linea salire piano piano."})}, true);
 }
 function chartKmWeeks(){
   const now = mondayOf(today()), weeks = Array.from({length:12}, (_,i)=>addDays(now, -7*(11-i)));
@@ -2098,7 +2139,9 @@ function perfChartsHtml(){
     h += `<div class="card"><b>Stima mezza maratona</b><div class="count" style="margin:6px 0">~${fmtTime(e)}</div><div class="small muted">Da ${esc(src[0].label)} · obiettivo 1:45:00 (${e<=6300?"ci sei":`mancano ~${Math.round((e-6300)/21.0975)}″/km`}). Con il test 10 km di fine gennaio vedrai anche la tendenza.</div></div>`; }
   else { const ee = easyEstimate(), e = ee ? riegel({km:5, sec:ee.sec5},21.0975) : null;
     h += `<div class="card"><b>Stima mezza maratona</b>${e?`<div class="count" style="margin:6px 0">~${fmtTime(e)} <span class="pill warn" style="font-size:12px;vertical-align:middle">indicativa</span></div>`:""}<div class="small muted" style="margin-top:4px">${e?`Ricavata dal passo e dalla FC delle ultime ${ee.n} corse facili: può sbagliare anche di 3–5 minuti. `:""}La stima vera arriva con il test 5 km del 13 dicembre (o se inserisci una gara recente nel Coach → «Prestazioni di riferimento»).</div></div>`; }
-  // 6) Km per settimana
+  // 6) Zone cardiache e ripetute
+  h += chartZoneWeeks() + chartReps();
+  // 7) Km per settimana
   return h + chartKmWeeks();
 }
 function planChartsHtml(){
