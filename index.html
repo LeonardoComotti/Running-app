@@ -1076,7 +1076,9 @@ function chartsHtml(){
 }
 document.addEventListener("click", e => {   // tocca un elemento del grafico → linea verticale + riquadro con i dettagli
   const el = e.target.closest("[data-tip]"); if(!el) return;
-  const chart = el.closest(".chart"), svg = el.closest("svg"), cap = chart?.querySelector(".cap");
+  const chart = el.closest(".chart"), svg = el.closest("svg");
+  let cap = chart?.querySelector(".cap");   // il riquadro dei valori: se manca lo creo sotto il grafico
+  if(chart && !cap && svg){ cap = document.createElement("div"); cap.className = "cap"; svg.after(cap); }
   if(svg){
     svg.querySelectorAll(".sel").forEach(x => x.remove());
     const bb = el.getBBox(), vb = svg.viewBox.baseVal, cx = bb.x + bb.width/2, NS = "http://www.w3.org/2000/svg";
@@ -1162,7 +1164,7 @@ function renderOther(){
   <h2>Ripristino</h2>
   <div class="card"><div class="note">Ricarica il programma per la mezza (16 nov → 4 apr) e le date di test. Il diario delle corse non viene toccato.</div>
     <div class="actions"><button class="btn danger" id="resetProg">Ripristina programma iniziale</button></div></div>
-  <p class="small muted" style="text-align:center">Corsa · versione 45</p>`;
+  <p class="small muted" style="text-align:center">Corsa · versione 46</p>`;
   bindAiSettings();
   $("#exportJson").onclick = exportJson;
   $("#importJson").onclick = () => $("#importFile").click();
